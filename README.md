@@ -1,6 +1,6 @@
 # SnapScan
 
-![Version 1.1 Midnight](https://img.shields.io/badge/version-1.1%20Midnight-142F56)
+![Version 1.2 Midnight](https://img.shields.io/badge/version-1.2%20Midnight-142F56)
 ![Android 9 or later](https://img.shields.io/badge/Android-9%2B-276749)
 ![Java](https://img.shields.io/badge/language-Java-566782)
 ![English and German interface](https://img.shields.io/badge/interface-English%20%7C%20Deutsch-566782)
@@ -17,14 +17,20 @@ SnapScan turns photos and scans into searchable PDFs on Android. Capture a multi
 - **Capture and enhance** — Detect page edges, correct perspective, crop manually and adjust brightness, contrast and sharpness.
 - **Edit and organize** — Reorder, rotate or replace pages. Undo and redo edits, switch between drafts and organize scans with folders and favorites.
 - **Recognize text** — Copy text from a page or add a searchable text layer to a PDF using offline OCR.
-- **Work with PDFs** — Merge existing PDFs or extract selected pages into a new file.
+- **Work with PDFs** — Merge PDFs, preview numbered pages and split documents into one or more files.
 - **Export and share** — Save a complete PDF or a single page as a JPG, choose the image quality, share or print.
+
+## Selecting and splitting pages
+
+Open **PDF tools → Split → Choose PDF**. Tap a thumbnail to select it or use the magnifying glass to inspect the page. To select a range, hold the first page and tap the last one. Tap the selection count to review only the chosen pages.
+
+To create multiple files, switch to **Split PDF**. Mark the last page of each section or choose an automatic interval. Review the file names and page ranges, then choose one destination folder. SnapScan copies the PDF pages directly, preserving searchable text. Password-protected files are unsupported.
 
 ## Installation
 
 SnapScan requires **Android 9 (API 28) or later**.
 
-1. Open [GitHub Releases](https://github.com/dylan-padrun/SnapScan/releases) and look for `SnapScan-v1.1.apk` under **Assets**. If no APK is listed, [build it from source](#build-and-test).
+1. Open [GitHub Releases](https://github.com/dylan-padrun/SnapScan/releases) and look for `SnapScan-v1.2.apk` under **Assets**. If no APK is listed, [build it from source](#build-and-test).
 2. Open the APK on your Android device and follow the installation prompts.
 
 Android requires the same signing key for updates. If you need to uninstall an older test build, export important drafts first. Uninstalling removes the app’s private data.
@@ -39,7 +45,8 @@ The default follows your device’s primary language and uses English for unsupp
 
 | Version | Milestone |
 | --- | --- |
-| **1.1 · Midnight** | English and German interface, automatic language selection and a saved language preference |
+| **1.2 · Midnight** | Numbered PDF previews, range selection and batch splitting |
+| 1.1 · Midnight | English and German interface, automatic language selection and a saved language preference |
 | 1.0 · Midnight | Redesigned navigation, multiple saved drafts and redo support |
 | 0.9 Beta | PDF merging and page extraction |
 | 0.8 | Offline text recognition and searchable PDFs |
@@ -62,7 +69,7 @@ To build the APK, install Android SDK Platform 35 and Build Tools 35.0.0. Set `A
 ./build.sh
 ```
 
-The script writes `SnapScan-v1.1.apk` to the project root. For local testing, it creates a signing key at `~/.android/fotopdf-test.jks` if needed. Keep the key outside the repository and retain it for updates.
+The script writes `SnapScan-v1.2.apk` to the project root. For local testing, it creates a signing key at `~/.android/fotopdf-test.jks` if needed. Keep the key outside the repository and retain it for updates.
 
 ## Third-party software
 

@@ -10,10 +10,16 @@ final class ZoomView extends ImageView {
     private final GestureDetector gestures;
     private float zoom = 1, x, y;
 
+    interface Pager { void turn(int delta); }
+    private Pager pager;
+    private boolean multiTouch;
+
+    void setPager(Pager pager) { this.pager=pager; }
+
     ZoomView(Context context) {
         super(context);
         setScaleType(ScaleType.FIT_CENTER);
-        setContentDescription("Seitenvorschau, mit zwei Fingern oder Doppeltipp zoomen");
+        setContentDescription(context.getString(R.string.zoom_hint));
         pinch = new ScaleGestureDetector(context, new ScaleGestureDetector.SimpleOnScaleGestureListener() {
             @Override public boolean onScale(ScaleGestureDetector d) {
                 scaleAt(zoom * d.getScaleFactor(), d.getFocusX(), d.getFocusY());
@@ -22,6 +28,12 @@ final class ZoomView extends ImageView {
         });
         gestures = new GestureDetector(context, new GestureDetector.SimpleOnGestureListener() {
             @Override public boolean onDown(MotionEvent e) { return true; }
+            @Override public boolean onFling(MotionEvent a, MotionEvent b,float vx,float vy) {
+                if (pager==null || multiTouch || zoom>1 || a==null || Math.abs(vx)<=Math.abs(vy)
+                    || Math.abs(a.getX()-b.getX())<getWidth()*.12f) return false;
+                pager.turn(vx<0?1:-1);
+                return true;
+            }
             @Override public boolean onDoubleTap(MotionEvent e) {
                 scaleAt(zoom > 1 ? 1 : 2.5f, e.getX(), e.getY());
                 return true;
@@ -60,6 +72,8 @@ final class ZoomView extends ImageView {
     }
 
     @Override public boolean onTouchEvent(MotionEvent event) {
+        if (event.getActionMasked()==MotionEvent.ACTION_DOWN) multiTouch=false;
+        if (event.getPointerCount()>1) multiTouch=true;
         pinch.onTouchEvent(event);
         gestures.onTouchEvent(event);
         return true;

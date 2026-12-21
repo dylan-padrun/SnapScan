@@ -11,7 +11,6 @@ import android.widget.*;
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader;
 import com.tom_roush.pdfbox.io.MemoryUsageSetting;
 import com.tom_roush.pdfbox.multipdf.PDFMergerUtility;
-import com.tom_roush.pdfbox.multipdf.Splitter;
 import com.tom_roush.pdfbox.pdmodel.*;
 import java.io.*;
 import java.util.*;
@@ -19,9 +18,8 @@ import java.util.*;
 public class PdfTools extends LocalizedActivity {
     private final ArrayList<Uri> files = new ArrayList<>();
     private LinearLayout list;
-    private EditText range;
     private boolean split, busy;
-    private String selection = "", pending;
+    private String pending;
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -29,7 +27,6 @@ public class PdfTools extends LocalizedActivity {
         if (state != null) {
             files.addAll(state.getParcelableArrayList("files"));
             split = state.getBoolean("split");
-            selection = state.getString("selection", "");
             pending = state.getString("pending");
         }
         render();
@@ -39,7 +36,6 @@ public class PdfTools extends LocalizedActivity {
         super.onSaveInstanceState(state);
         state.putParcelableArrayList("files", files);
         state.putBoolean("split", split);
-        state.putString("selection", range == null ? selection : range.getText().toString());
         state.putString("pending", pending);
     }
 
@@ -76,7 +72,6 @@ public class PdfTools extends LocalizedActivity {
     }
 
     private void render() {
-        range = null;
         ScrollView scroll = new ScrollView(this);
         scroll.setBackgroundColor(Brand.PAPER);
         LinearLayout root=new LinearLayout(this);
@@ -113,15 +108,7 @@ public class PdfTools extends LocalizedActivity {
         button(list, split ? getString(R.string.choose_pdf) : getString(R.string.add_pdf), Brand.SELECTED, () ->
             startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
                 .setType("application/pdf"),1));
-        if (split) {
-            label(getString(R.string.ranges),16);
-            range = new EditText(this);
-            range.setSingleLine();
-            range.setHint(getString(R.string.range_hint));
-            range.setText(selection);
-            list.addView(range);
-        }
-        if (files.size() >= (split ? 1 : 2))
+        if (!split && files.size()>=2)
             button(list,getString(R.string.save_pdf),Brand.INK,this::prepare);
     }
 
@@ -130,7 +117,6 @@ public class PdfTools extends LocalizedActivity {
         confirmLeave(() -> {
             split = next;
             files.clear();
-            selection = "";
             render();
         });
     }
@@ -146,7 +132,7 @@ public class PdfTools extends LocalizedActivity {
 
     private void confirmLeave(Runnable proceed) {
         if (busy) return;
-        if (files.isEmpty() && (range==null || range.length()==0)) {
+        if (files.isEmpty()) {
             proceed.run();
             return;
         }
@@ -166,24 +152,7 @@ public class PdfTools extends LocalizedActivity {
             .setMessage(e.getLocalizedMessage()).setPositiveButton(getString(R.string.ok),null).show();
     }
 
-    private BitSet pages(String text,int count) throws IOException {
-        BitSet keep = new BitSet();
-        for (String part : text.split(",",-1)) {
-            String[] ends = part.trim().split("\\s*-\\s*",-1);
-            try {
-                int a = Integer.parseInt(ends[0]);
-                int b = ends.length == 1 ? a : Integer.parseInt(ends[1]);
-                if (ends.length>2 || a<1 || b<a || b>count) throw new NumberFormatException();
-                keep.set(a-1,b);
-            } catch (NumberFormatException e) {
-                throw new IOException(getString(R.string.range_error,count));
-            }
-        }
-        return keep;
-    }
-
     private void prepare() {
-        selection = range == null ? "" : range.getText().toString();
         runJob(() -> {
             File result = File.createTempFile("pdf-edit-", ".pdf", getCacheDir());
             boolean ready = false;
@@ -195,27 +164,16 @@ public class PdfTools extends LocalizedActivity {
                         try (InputStream in = getContentResolver().openInputStream(uri);
                              PDDocument source = PDDocument.load(in,memory)) {
                             if (source.isEncrypted()) throw new IOException(getString(R.string.protected_pdf));
-                            if (split) {
-                                BitSet keep = pages(selection,source.getNumberOfPages());
-                                Splitter extractor = new Splitter() {
-                                    int index;
-                                    @Override protected boolean splitAtPage(int page) { return false; }
-                                    @Override protected void processPage(PDPage page) throws IOException {
-                                        if (keep.get(index++)) super.processPage(page);
-                                    }
-                                };
-                                extractor.setMemoryUsageSetting(memory);
-                                try (PDDocument selected = extractor.split(source).get(0)) { selected.save(result); }
-                            } else merger.appendDocument(output,source);
+                            merger.appendDocument(output,source);
                         }
                     }
-                    if (!split) output.save(result);
+                    output.save(result);
                 }
                 ready = true;
                 pending = result.getAbsolutePath();
             } finally { if (!ready) result.delete(); }
         }, () -> startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
-            .setType("application/pdf").putExtra(Intent.EXTRA_TITLE,split ? getString(R.string.pages_filename) : getString(R.string.merged_filename)),2));
+            .setType("application/pdf").putExtra(Intent.EXTRA_TITLE,getString(R.string.merged_filename)),2));
     }
 
     interface Job { void run() throws Exception; }
@@ -241,9 +199,12 @@ public class PdfTools extends LocalizedActivity {
         super.onActivityResult(request,status,data);
         Uri uri = status == RESULT_OK && data != null ? data.getData() : null;
         if (request == 1 && uri != null) {
-            if (split) files.clear();
+            if (split) {
+                startActivity(new Intent(this,PdfPages.class).setData(uri)
+                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION).putExtra("title",name(uri)));
+                return;
+            }
             files.add(uri);
-            if (range != null) selection = range.getText().toString();
             render();
         }
         if (request == 2 && pending != null) {
