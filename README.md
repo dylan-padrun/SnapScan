@@ -4,6 +4,12 @@
 
 SnapScan erstellt mehrseitige PDFs aus Kameraaufnahmen und vorhandenen Bildern. Die App verarbeitet Dokumente direkt auf dem Gerät. Auch die Texterkennung für Deutsch und Englisch funktioniert offline.
 
+## Installation
+
+Die Installationsdatei für Version 1.0 heißt `SnapScan-v1.0.apk`. Öffne sie auf deinem Android-Gerät. „Midnight“ bezeichnet das Design dieser Version.
+
+Ein Update setzt denselben Signierschlüssel voraus. Falls Android eine ältere Testinstallation nicht aktualisieren kann, sichere deine Entwürfe vor einer Deinstallation als PDF.
+
 ## Funktionen
 
 - Dokumentränder automatisch erkennen, Perspektive korrigieren und Bildqualität anpassen
@@ -32,12 +38,9 @@ Der Build benötigt Linux mit Bash, JDK 17, Android SDK Platform 35 und Build To
 | Befehl | Ergebnis |
 | --- | --- |
 | `./test.sh` | Java-Tests ausführen, nur JDK erforderlich |
-| `./build.sh` | Testversion als `SnapScan.apk` erstellen |
-| `./build-preview.sh` | Separat installierbare `SnapScan-1.0-Midnight.apk` mit eigener App-ID erstellen |
+| `./build.sh` | `SnapScan-v1.0.apk` im Projektordner erstellen |
 
-### Installation und Updates
-
-Öffne die erzeugte APK auf dem Android-Gerät. Für ein Update muss die APK mit demselben Schlüssel signiert sein wie die installierte App. Der Build erzeugt bei Bedarf einen lokalen Testschlüssel unter `~/.android/fotopdf-test.jks`. Bewahre ihn außerhalb des Repositorys auf. Die separate Testversion hat eigene App-Daten und übernimmt keine bestehenden Entwürfe.
+Für lokale Builds erzeugt das Skript bei Bedarf einen Testschlüssel unter `~/.android/fotopdf-test.jks`. Bewahre den Schlüssel für spätere Updates sicher außerhalb des Repositorys auf.
 
 ## Abhängigkeiten
 

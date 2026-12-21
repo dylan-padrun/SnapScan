@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")"
+version=$(sed -n 's/.*android:versionName="\([^"]*\)".*/\1/p' AndroidManifest.xml)
+output="SnapScan-v${version:?Missing versionName}.apk"
 sdk=${ANDROID_HOME:?Set ANDROID_HOME}
 platform="$sdk/platforms/android-35/android.jar"
 export PATH="$sdk/build-tools/35.0.0:$PATH"
@@ -22,6 +24,6 @@ if [[ ! -f "$key" ]]; then
     mkdir -p "$HOME/.android"
     keytool -genkeypair -keystore "$key" -storepass android -keypass android -alias debug -keyalg RSA -validity 10000 -dname "CN=Foto PDF Test"
 fi
-apksigner sign --ks "$key" --ks-pass pass:android --v4-signing-enabled false --out SnapScan.apk "$work/aligned.apk"
-apksigner verify --verbose SnapScan.apk
-aapt2 dump badging SnapScan.apk
+apksigner sign --ks "$key" --ks-pass pass:android --v4-signing-enabled false --out "$output" "$work/aligned.apk"
+apksigner verify --verbose "$output"
+aapt2 dump badging "$output"
