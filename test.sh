@@ -5,7 +5,7 @@ classes=$(mktemp -d)
 trap 'rm -rf "$classes"' EXIT
 
 javac -encoding UTF-8 --release 8 -d "$classes" \
-    src/de/privat/fotopdf/{Pages,DraftBook,DocumentEdges,Filters,JpegPdf}.java tests/*.java
+    src/de/privat/fotopdf/{AppLanguage,Pages,DraftBook,DocumentEdges,Filters,JpegPdf}.java tests/*.java
 
 for test in tests/*Test.java; do
     name=$(basename "$test" .java)

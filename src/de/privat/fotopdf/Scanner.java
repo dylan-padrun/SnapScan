@@ -14,7 +14,7 @@ import java.util.*;
 import java.util.concurrent.*;
 import org.json.JSONObject;
 
-public class Scanner extends Activity {
+public class Scanner extends LocalizedActivity {
     private static final int CAMERA = 1, SAVE = 2, IMPORT = 3, DEVICE = 4, CROP_NEW = 5, CROP_EDIT = 6, FILTER = 7, IMPORT_PDF = 8, TOOLS = 9;
     private static final int GRANTS = Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION;
     private static final int DARK = Brand.INK, SELECTED = Brand.SELECTED, SURFACE = Brand.SURFACE, MUTED = Brand.MUTED;
@@ -27,7 +27,7 @@ public class Scanner extends Activity {
     private Recent recent;
     private Draft draft;
     private DraftBook book;
-    private boolean documents, draftsVisible, newDocument, unsaved;
+    private boolean settingsVisible, documents, draftsVisible, newDocument, unsaved;
     private String search = "", location = "";
     private boolean trash, favorites;
     private int sort;
@@ -47,15 +47,16 @@ public class Scanner extends Activity {
         try {
             book=draft.load();
         } catch (IOException failure) {
-            new AlertDialog.Builder(this).setTitle("Entwürfe nicht lesbar")
-                .setMessage("Die gespeicherten Daten bleiben erhalten. Bitte starte SnapScan erneut.")
-                .setCancelable(false).setPositiveButton("Schließen",(d,i)->finish()).show();
+            new AlertDialog.Builder(this).setTitle(getString(R.string.drafts_unavailable))
+                .setMessage(getString(R.string.drafts_retry))
+                .setCancelable(false).setPositiveButton(getString(R.string.close),(d,i)->finish()).show();
             return;
         }
         if (book.current!=null) pages=book.current.pages;
         if (state!=null) {
             replacing=state.getBoolean("replacing");
             editing=state.getBoolean("editing");
+            settingsVisible=state.getBoolean("settingsVisible");
             documents=state.getBoolean("documents");
             draftsVisible=state.getBoolean("drafts");
             newDocument=state.getBoolean("new");
@@ -79,6 +80,7 @@ public class Scanner extends Activity {
     }
 
     @Override protected void onSaveInstanceState(Bundle state) {
+        state.putBoolean("settingsVisible",settingsVisible);
         state.putBoolean("documents",documents);
         state.putBoolean("drafts",draftsVisible);
         state.putBoolean("new",newDocument);
@@ -100,7 +102,8 @@ public class Scanner extends Activity {
     @Override public void onBackPressed() {
         if (busy) return;
         if (unsaved && !persist()) return;
-        if (editing) editing=false;
+        if (settingsVisible) settingsVisible=false;
+        else if (editing) editing=false;
         else if (draftsVisible) draftsVisible=false;
         else if (!search.isEmpty()) search="";
         else if (!location.isEmpty()) location=location.substring(0,Math.max(0,location.lastIndexOf('/')));
@@ -177,19 +180,58 @@ public class Scanner extends Activity {
         content.setPadding(dp(13), dp(6), dp(13), dp(10));
         root.addView(content, -1, -1);
         if (unsaved) {
-            Button retry = action(row(content),"Nicht gespeichert · Erneut versuchen",0,v -> {
+            Button retry = action(row(content),getString(R.string.save_retry),0,v -> {
                 if (persist()) render();
             });
             retry.setTextColor(Brand.DELETE);
         }
-        if (editing && !pages.names.isEmpty()) editor(content);
+        if (settingsVisible) settings(content);
+        else if (editing && !pages.names.isEmpty()) editor(content);
         else home(content);
+    }
+
+    private void settings(LinearLayout parent) {
+        Brand.back(this,parent,false);
+        ScrollView scroll=new ScrollView(this);
+        parent.addView(scroll,-1,-1);
+        LinearLayout body=column();
+        body.setPadding(dp(8),dp(6),dp(8),dp(12));
+        scroll.addView(body);
+        label(body,getString(R.string.settings),24,DARK,true);
+        label(body,getString(R.string.general),15,MUTED,true).setPadding(0,dp(28),0,dp(10));
+
+        String[] codes={"","de","en"};
+        String[] names={getString(R.string.system_default),Locale.GERMAN.getDisplayLanguage(Locale.GERMAN),
+            Locale.ENGLISH.getDisplayLanguage(Locale.ENGLISH)};
+        int selected=Math.max(0,Arrays.asList(codes).indexOf(languageChoice()));
+        LinearLayout language=row(body);
+        language.setBackground(shape(Brand.SURFACE,12));
+        language.setPadding(dp(14),dp(14),dp(14),dp(14));
+        language.setContentDescription(getString(R.string.language)+", "+names[selected]);
+        label(language,getString(R.string.language),16,DARK,true)
+            .setLayoutParams(new LinearLayout.LayoutParams(0,-2,1));
+        label(language,names[selected]+"   ›",15,DARK,false);
+        language.setFocusable(true);
+        language.setOnClickListener(v -> new AlertDialog.Builder(this)
+            .setTitle(getString(R.string.language))
+            .setSingleChoiceItems(names,selected,(dialog,index) -> {
+                dialog.dismiss();
+                changeLanguage(codes[index]);
+            }).setNegativeButton(getString(R.string.cancel),null).show());
+
+        label(body,getString(R.string.about),15,MUTED,true).setPadding(0,dp(28),0,dp(10));
+        try {
+            String version=getPackageManager().getPackageInfo(getPackageName(),0).versionName;
+            label(body,getString(R.string.version,version)+" · Midnight",16,DARK,false);
+        } catch (android.content.pm.PackageManager.NameNotFoundException ignored) {
+            label(body,"SnapScan",16,DARK,false);
+        }
     }
 
     private void sources(LinearLayout parent) {
         LinearLayout bar = row(parent);
-        action(bar, "+ Kamera", SELECTED, v -> takePhoto(false));
-        action(bar, "Importieren", SURFACE, v -> importMenu());
+        action(bar, getString(R.string.add_camera), SELECTED, v -> takePhoto(false));
+        action(bar, getString(R.string.import_files), SURFACE, v -> importMenu());
     }
 
     private void navigate(int tab) {
@@ -211,11 +253,11 @@ public class Scanner extends Activity {
             launch.run();
             return;
         }
-        new AlertDialog.Builder(this).setTitle("Offener Entwurf · " + count(pages.names.size()))
-            .setItems(new String[]{"Neues Dokument","Seiten zum Entwurf hinzufügen"}, (d,i) -> {
+        new AlertDialog.Builder(this).setTitle(getString(R.string.open_draft, count(pages.names.size())))
+            .setItems(new String[]{getString(R.string.new_document),getString(R.string.append_draft)}, (d,i) -> {
                 newDocument = i==0;
                 launch.run();
-            }).setNegativeButton("Abbrechen",null).show();
+            }).setNegativeButton(getString(R.string.cancel),null).show();
     }
 
     // Wait until the camera or picker actually delivered usable pages.
@@ -228,11 +270,11 @@ public class Scanner extends Activity {
     }
 
     private void importMenu() {
-        new AlertDialog.Builder(this).setTitle("Importieren")
-            .setItems(new String[]{"Bilder aus der Galerie","PDF importieren"}, (d,i) -> {
+        new AlertDialog.Builder(this).setTitle(getString(R.string.import_files))
+            .setItems(new String[]{getString(R.string.gallery),getString(R.string.import_pdf)}, (d,i) -> {
                 if (i==0) source(this::importPhotos);
                 else source(this::pickPdf);
-            }).setNegativeButton("Abbrechen",null).show();
+            }).setNegativeButton(getString(R.string.cancel),null).show();
     }
 
     private void draftCard(LinearLayout list, DraftBook.Entry entry) {
@@ -252,15 +294,15 @@ public class Scanner extends Activity {
         LinearLayout details=column();
         details.setPadding(dp(10),0,0,0);
         line.addView(details,new LinearLayout.LayoutParams(0,-2,1));
-        String title=entry==book.current && entry.title.equals("Entwurf") ? "Aktueller Entwurf" : entry.title;
+        String title=draftTitle(entry);
         label(details,title,16,DARK,true);
-        String stamp=new java.text.SimpleDateFormat("dd.MM.yy · HH:mm",Locale.GERMAN).format(new Date(entry.modified));
+        String stamp=java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT,java.text.DateFormat.SHORT,uiLocale()).format(new Date(entry.modified));
         label(details,count(saved.names.size())+" · "+stamp,12,MUTED,false);
         Button menu=action(line,"⋮",0,v -> draftMenu(entry));
-        menu.setContentDescription("Optionen für "+title);
+        menu.setContentDescription(getString(R.string.options,title));
         menu.setTextSize(22);
         menu.setLayoutParams(new LinearLayout.LayoutParams(dp(48),dp(48)));
-        String resume=!saved.names.isEmpty() ? "Fortsetzen  →" : saved.canUndo() ? "Löschen rückgängig" : "Wiederholen";
+        String resume=!saved.names.isEmpty() ? getString(R.string.resume_draft) : saved.canUndo() ? getString(R.string.undo_delete) : getString(R.string.redo);
         View.OnClickListener open=v -> {
             pages=saved;
             newDocument=false;
@@ -273,28 +315,33 @@ public class Scanner extends Activity {
         action(row(card),resume,0,open);
     }
 
+    private String draftTitle(DraftBook.Entry entry) {
+        if (entry.hasCustomTitle()) return entry.title;
+        return getString(entry==book.current ? R.string.current_draft : R.string.draft);
+    }
+
     private void draftMenu(DraftBook.Entry entry) {
-        new AlertDialog.Builder(this).setTitle(entry.title)
-            .setItems(new String[]{"Umbenennen","Entwurf verwerfen"},(dialog,index) -> {
+        new AlertDialog.Builder(this).setTitle(draftTitle(entry))
+            .setItems(new String[]{getString(R.string.rename),getString(R.string.discard_draft)},(dialog,index) -> {
                 if (index==0) {
-                    askText("Entwurf umbenennen",entry.title,value -> {
+                    askText(getString(R.string.rename_draft),draftTitle(entry),value -> {
                         if (value.isEmpty()) return;
-                        entry.title=value;
+                        entry.rename(value);
                         persist();
                         render();
                     });
                 } else {
-                    AlertDialog confirm=new AlertDialog.Builder(this).setTitle("Entwurf verwerfen?")
-                        .setMessage("Nur dieser Entwurf wird gelöscht. Exportierte Dateien bleiben erhalten.")
-                        .setPositiveButton("Verwerfen",(d,i) -> {
+                    AlertDialog confirm=new AlertDialog.Builder(this).setTitle(getString(R.string.discard_draft_title))
+                        .setMessage(getString(R.string.discard_draft_info))
+                        .setPositiveButton(getString(R.string.discard),(d,i) -> {
                             book.discard(entry);
                             if (pages==entry.pages) pages=new Pages();
                             persist();
                             render();
-                        }).setNegativeButton("Abbrechen",null).show();
+                        }).setNegativeButton(getString(R.string.cancel),null).show();
                     confirm.getButton(AlertDialog.BUTTON_POSITIVE).setTextColor(Brand.DELETE);
                 }
-            }).setNegativeButton("Abbrechen",null).show();
+            }).setNegativeButton(getString(R.string.cancel),null).show();
     }
 
     private void showDrafts() {
@@ -315,19 +362,19 @@ public class Scanner extends Activity {
         if (documents) {
             Button back=action(header,"‹",0,v->onBackPressed());
             back.setTextSize(28);
-            back.setContentDescription("Zurück");
+            back.setContentDescription(getString(R.string.back_description));
             back.setLayoutParams(new LinearLayout.LayoutParams(dp(48),dp(48)));
         } else {
             ImageView plane=new ImageView(this);
             plane.setImageResource(R.drawable.scanner);
             header.addView(plane,dp(38),dp(38));
         }
-        String headingTitle=draftsVisible?"Entwürfe":documents?"Dokumente":"SnapScan";
+        String headingTitle=draftsVisible?getString(R.string.drafts):documents?getString(R.string.documents):"SnapScan";
         TextView word=label(header,headingTitle,23,DARK,true);
         word.setLayoutParams(new LinearLayout.LayoutParams(0,-2,1));
         if (draftsVisible) {
             for (DraftBook.Entry entry : book.entries) draftCard(list,entry);
-            if (book.entries.isEmpty()) label(list,"Keine Entwürfe",15,MUTED,false);
+            if (book.entries.isEmpty()) label(list,getString(R.string.no_drafts),15,MUTED,false);
             return;
         }
         if (documents) {
@@ -337,25 +384,35 @@ public class Scanner extends Activity {
                 render();
             });
             toggle.setTextSize(21);
-            toggle.setContentDescription(grid?"Liste anzeigen":"Raster anzeigen");
+            toggle.setContentDescription(grid?getString(R.string.list_view):getString(R.string.grid_view));
             toggle.setLayoutParams(new LinearLayout.LayoutParams(dp(48),dp(48)));
-            action(row(list),"Entwürfe ("+book.entries.size()+")",Brand.SURFACE,v->showDrafts());
+            action(row(list),getString(R.string.draft_count,book.entries.size()),Brand.SURFACE,v->showDrafts());
             libraryControls(list);
         } else {
             ImageButton find=new ImageButton(this);
             find.setImageResource(R.drawable.search);
             find.setBackgroundColor(0);
-            find.setContentDescription("Dokumente suchen");
-            find.setOnClickListener(v -> askText("Dokumente suchen","",value -> {
+            find.setContentDescription(getString(R.string.search_documents));
+            find.setOnClickListener(v -> askText(getString(R.string.search_documents),"",value -> {
                 documents=true;
                 search=value;
                 render();
             }));
             header.addView(find,dp(48),dp(48));
+            ImageButton gear=new ImageButton(this);
+            gear.setImageResource(R.drawable.settings);
+            gear.setBackgroundColor(0);
+            gear.setContentDescription(getString(R.string.settings));
+            gear.setOnClickListener(v -> {
+                if (unsaved && !persist()) return;
+                settingsVisible=true;
+                render();
+            });
+            header.addView(gear,dp(48),dp(48));
             LinearLayout actions=row(list);
             actions.setPadding(0,dp(16),0,dp(10));
-            Button scan=action(actions,"Scannen",DARK,v -> source(() -> takePhoto(false)));
-            Button add=action(actions,"Importieren",Color.WHITE,v -> importMenu());
+            Button scan=action(actions,getString(R.string.scan),DARK,v -> source(() -> takePhoto(false)));
+            Button add=action(actions,getString(R.string.import_files),Color.WHITE,v -> importMenu());
             scan.setCompoundDrawablesWithIntrinsicBounds(R.drawable.camera,0,0,0);
             add.setCompoundDrawablesWithIntrinsicBounds(R.drawable.import_file,0,0,0);
             for (Button b : new Button[]{scan,add}) {
@@ -367,24 +424,24 @@ public class Scanner extends Activity {
             }
             if (book.current!=null) draftCard(list,book.current);
             if (book.entries.size()>(book.current==null?0:1))
-                action(row(list),"Alle Entwürfe ("+book.entries.size()+")",0,v->showDrafts());
+                action(row(list),getString(R.string.all_drafts,book.entries.size()),0,v->showDrafts());
         }
         List<JSONObject> all=recent.entries();
         List<JSONObject> docs=library(all);
         if (!documents && docs.size()>3) docs=docs.subList(0,3);
         if (docs.isEmpty()) {
-            if (documents) label(list,trash?"Papierkorb leer":"Keine passenden Dateien",15,MUTED,false);
+            if (documents) label(list,trash?getString(R.string.trash_empty):getString(R.string.no_results),15,MUTED,false);
             else if (book.entries.isEmpty()) {
-                label(list,"Dein erster Scan",19,DARK,true);
-                label(list,"Fotografiere ein Dokument oder importiere Bilder und PDFs.",15,MUTED,false);
+                label(list,getString(R.string.first_scan),19,DARK,true);
+                label(list,getString(R.string.first_scan_hint),15,MUTED,false);
             }
         } else {
             LinearLayout heading=row(list);
             heading.setPadding(0,dp(12),0,dp(6));
-            TextView headingText=label(heading,documents?(trash?"Papierkorb":"Meine Scans"):"Zuletzt gespeichert",17,DARK,true);
+            TextView headingText=label(heading,documents?(trash?getString(R.string.trash):getString(R.string.my_scans)):getString(R.string.recent_scans),17,DARK,true);
             headingText.setLayoutParams(new LinearLayout.LayoutParams(0,-2,1));
             if (!documents) {
-                Button more=action(heading,"Alle anzeigen",0,v->navigate(1));
+                Button more=action(heading,getString(R.string.show_all),0,v->navigate(1));
                 more.setTextSize(12);
                 more.setLayoutParams(new LinearLayout.LayoutParams(dp(110),dp(48)));
             }
@@ -422,16 +479,16 @@ public class Scanner extends Activity {
             menu.setText("⋮");
             menu.setTextColor(DARK);
             menu.setPadding(0, 0, 0, 0);
-            menu.setContentDescription("Optionen für " + doc.optString("name"));
+            menu.setContentDescription(getString(R.string.options,doc.optString("name")));
             menu.setBackgroundColor(Color.TRANSPARENT);
             menu.setOnClickListener(v -> documentMenu(doc));
             titleBar.addView(menu, dp(44), dp(48));
             title.setSingleLine();
             title.setEllipsize(android.text.TextUtils.TruncateAt.END);
             title.setPadding(dp(6),dp(7),dp(6),dp(3));
-            String date = new java.text.SimpleDateFormat("dd.MM.yy", Locale.GERMANY)
+            String date = java.text.DateFormat.getDateInstance(java.text.DateFormat.SHORT,uiLocale())
                     .format(new Date(doc.optLong("time")));
-            TextView meta=label(card,date+" · "+(doc.optBoolean("jpg")?"JPG":"PDF · "+doc.optInt("count")+" S."),12,MUTED,false);
+            TextView meta=label(card,date+" · "+(doc.optBoolean("jpg")?"JPG":"PDF · "+count(doc.optInt("count"))),12,MUTED,false);
             if (doc.optLong("size", -1) >= 0) meta.append(" · " +
                 android.text.format.Formatter.formatFileSize(this, doc.optLong("size")));
             if (!doc.optString("folder").isEmpty()) label(card, doc.optString("folder"), 11, MUTED, false);
@@ -441,11 +498,11 @@ public class Scanner extends Activity {
                 try {
                     startActivity(new Intent(Intent.ACTION_VIEW).setDataAndType(Uri.parse(doc.optString("uri")),
                         doc.optBoolean("jpg") ? "image/jpeg" : "application/pdf").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION));
-                } catch (RuntimeException e) { toast("Datei oder passende App nicht verfügbar."); }
+                } catch (RuntimeException e) { toast(getString(R.string.file_unavailable)); }
             });
             if (grid && i==docs.size()-1 && i%2==0) line.addView(new Space(this),slot);
         }
-        label(list,"Lokal auf deinem Gerät",12,MUTED,false).setGravity(Gravity.CENTER);
+        label(list,getString(R.string.local_storage),12,MUTED,false).setGravity(Gravity.CENTER);
     }
 
     private List<JSONObject> library(List<JSONObject> all) {
@@ -477,7 +534,7 @@ public class Scanner extends Activity {
         input.setText(current);
         input.setSelectAllOnFocus(true);
         AlertDialog dialog = new AlertDialog.Builder(this).setTitle(title).setView(input)
-            .setNegativeButton("Abbrechen", null).setPositiveButton("OK", (d, i) -> accept.accept(input.getText().toString().trim()))
+            .setNegativeButton(getString(R.string.cancel), null).setPositiveButton(getString(R.string.ok), (d, i) -> accept.accept(input.getText().toString().trim()))
             .create();
         input.requestFocus();
         dialog.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE);
@@ -489,18 +546,18 @@ public class Scanner extends Activity {
         List<String> paths = new ArrayList<>(recent.folders());
         paths.add(0, "");
         String[] labels = new String[paths.size() + 1];
-        for (int i = 0; i < paths.size(); i++) labels[i] = i == 0 ? "Alle Scans / ohne Ordner" : paths.get(i);
-        labels[paths.size()] = "+ Neuer Ordner";
-        new AlertDialog.Builder(this).setTitle(doc == null ? "Ordner anzeigen" : "In Ordner verschieben")
+        for (int i = 0; i < paths.size(); i++) labels[i] = i == 0 ? getString(R.string.all_scans) : paths.get(i);
+        labels[paths.size()] = getString(R.string.new_folder);
+        new AlertDialog.Builder(this).setTitle(doc == null ? getString(R.string.show_folder) : getString(R.string.move_to_folder))
             .setItems(labels, (dialog, index) -> {
                 if (index < paths.size()) {
                     selectFolder(doc, paths.get(index));
                     return;
                 }
                 String prefix = previous.isEmpty() ? "" : previous + "/";
-                askText("Ordnerpfad", prefix, path -> {
+                askText(getString(R.string.folder_path), prefix, path -> {
                     if (path.isEmpty() || path.startsWith("/") || path.endsWith("/") || path.contains("//")) {
-                        toast("Gib einen Ordnernamen ein. Mit / legst du Unterordner an.");
+                        toast(getString(R.string.folder_hint));
                         return;
                     }
                     String parent = "";
@@ -510,7 +567,7 @@ public class Scanner extends Activity {
                     }
                     selectFolder(doc, path);
                 });
-            }).setNegativeButton("Abbrechen", null).show();
+            }).setNegativeButton(getString(R.string.cancel), null).show();
     }
 
     private void selectFolder(JSONObject doc, String path) {
@@ -522,22 +579,22 @@ public class Scanner extends Activity {
     private void documentMenu(JSONObject doc) {
         if (trash) {
             new AlertDialog.Builder(this).setTitle(doc.optString("name"))
-                .setItems(new String[]{"Wiederherstellen", "Aus der Übersicht entfernen"}, (d, i) -> {
+                .setItems(new String[]{getString(R.string.restore), getString(R.string.remove_from_list)}, (d, i) -> {
                     if (i == 0) { recent.update(doc, "trash", false); render(); }
-                    else new AlertDialog.Builder(this).setTitle("Eintrag endgültig entfernen?")
-                        .setMessage("Die gespeicherte Datei bleibt am Speicherort erhalten.")
-                        .setNegativeButton("Abbrechen", null)
-                        .setPositiveButton("Entfernen", (dialog, which) -> { recent.forget(doc); render(); }).show();
+                    else new AlertDialog.Builder(this).setTitle(getString(R.string.remove_title))
+                        .setMessage(getString(R.string.remove_info))
+                        .setNegativeButton(getString(R.string.cancel), null)
+                        .setPositiveButton(getString(R.string.remove), (dialog, which) -> { recent.forget(doc); render(); }).show();
                 }).show();
             return;
         }
-        String[] options = {"Anzeigenamen ändern", doc.optBoolean("favorite") ? "Aus Favoriten entfernen" : "Als Favorit markieren",
-            "In Ordner verschieben", "In den Papierkorb", "PDF als Seiten bearbeiten"};
+        String[] options = {getString(R.string.change_name), doc.optBoolean("favorite") ? getString(R.string.unfavorite) : getString(R.string.favorite),
+            getString(R.string.move_to_folder), getString(R.string.move_to_trash), getString(R.string.edit_pdf_pages)};
         if (doc.optBoolean("jpg")) options = Arrays.copyOf(options, 4);
         new AlertDialog.Builder(this).setTitle(doc.optString("name")).setItems(options, (d, i) -> {
             switch (i) {
                 case 0:
-                    askText("Anzeigename in SnapScan", doc.optString("name"), name -> {
+                    askText(getString(R.string.display_name), doc.optString("name"), name -> {
                         if (!name.isEmpty()) { recent.update(doc, "name", name); render(); }
                     });
                     break;
@@ -551,21 +608,21 @@ public class Scanner extends Activity {
 
     private void libraryControls(LinearLayout list) {
         LinearLayout tools = row(list);
-        action(tools, search.isEmpty() ? "Suchen" : "Suche ändern", SURFACE,
-            v -> askText("Dateien suchen", search, query -> { search = query; render(); }));
-        action(tools, "Ordner", Color.WHITE, v -> folders(null));
-        action(tools, "Sortieren", Color.WHITE, v -> new AlertDialog.Builder(this).setTitle("Sortieren")
-            .setSingleChoiceItems(new String[]{"Neueste zuerst", "Name A–Z", "Größte zuerst"}, sort, (d, i) -> {
+        action(tools, search.isEmpty() ? getString(R.string.search) : getString(R.string.edit_search), SURFACE,
+            v -> askText(getString(R.string.search_files), search, query -> { search = query; render(); }));
+        action(tools, getString(R.string.folders), Color.WHITE, v -> folders(null));
+        action(tools, getString(R.string.sort), Color.WHITE, v -> new AlertDialog.Builder(this).setTitle(getString(R.string.sort))
+            .setSingleChoiceItems(new String[]{getString(R.string.newest), getString(R.string.alphabetical), getString(R.string.largest)}, sort, (d, i) -> {
                 sort = i;
                 d.dismiss();
                 render();
-            }).setNegativeButton("Abbrechen", null).show());
+            }).setNegativeButton(getString(R.string.cancel), null).show());
         LinearLayout filters = row(list);
-        action(filters, "Alle", !trash && !favorites ? SELECTED : Color.WHITE,
+        action(filters, getString(R.string.all), !trash && !favorites ? SELECTED : Color.WHITE,
             v -> { trash = favorites = false; search = location = ""; render(); });
-        action(filters, "Favoriten", favorites ? SELECTED : Color.WHITE,
+        action(filters, getString(R.string.favorites), favorites ? SELECTED : Color.WHITE,
             v -> { trash = false; favorites = !favorites; render(); });
-        action(filters, "Papierkorb", trash ? SELECTED : Color.WHITE,
+        action(filters, getString(R.string.trash), trash ? SELECTED : Color.WHITE,
             v -> { trash = !trash; favorites = false; search = ""; render(); });
         if (!search.isEmpty() || (!trash && !location.isEmpty())) {
             label(list, (trash ? "" : location + "  ") + (search.isEmpty() ? "" : "„" + search + "“"), 14, MUTED, true);
@@ -576,11 +633,11 @@ public class Scanner extends Activity {
         try {
             startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
                 .setType("application/pdf"), IMPORT_PDF);
-        } catch (ActivityNotFoundException error) { toast("Keine Dateiauswahl verfügbar."); }
+        } catch (ActivityNotFoundException error) { toast(getString(R.string.no_picker)); }
     }
 
     private void importPdf(Uri uri) {
-        progress("PDF-Seiten werden importiert …");
+        progress(getString(R.string.importing_pdf));
         loader.execute(() -> {
             List<String> added = new ArrayList<>();
             boolean success = false;
@@ -628,7 +685,7 @@ public class Scanner extends Activity {
                 if (isDestroyed()) return;
                 busy = false;
                 if (imported) append(added);
-                else { render(); toast("PDF konnte nicht gelesen werden."); }
+                else { render(); toast(getString(R.string.pdf_read_failed)); }
             });
         });
     }
@@ -673,7 +730,7 @@ public class Scanner extends Activity {
         });
     }
 
-    private String count(int n) { return n + (n == 1 ? " Seite" : " Seiten"); }
+    private String count(int n) { return getResources().getQuantityString(R.plurals.page_count,n,n); }
 
     private boolean persist() {
         try {
@@ -683,7 +740,7 @@ public class Scanner extends Activity {
             return true;
         } catch (IOException error) {
             unsaved=true;
-            toast("Änderungen nicht gespeichert. Prüfe den Speicherplatz und versuche es erneut.");
+            toast(getString(R.string.save_error));
             return false;
         }
     }
@@ -703,14 +760,14 @@ public class Scanner extends Activity {
         LinearLayout main = wide ? column() : parent;
         if (wide) body.addView(main,new LinearLayout.LayoutParams(0,-1,1));
         LinearLayout top = row(main);
-        action(top, "‹ Zurück", 0, v -> onBackPressed());
-        label(top, (pages.index+1) + " von " + pages.names.size(), 15, DARK, true)
+        action(top, getString(R.string.editor_back), 0, v -> onBackPressed());
+        label(top, getString(R.string.page_of,pages.index+1,pages.names.size()), 15, DARK, true)
             .setGravity(Gravity.CENTER);
         Button undo = action(top, "↶", 0, v -> { pages.undo(); changed(); });
-        undo.setContentDescription("Rückgängig");
+        undo.setContentDescription(getString(R.string.undo));
         undo.setTextSize(23);
         Button redo=action(top,"↷",0,v -> { pages.redo(); changed(); });
-        redo.setContentDescription("Wiederholen");
+        redo.setContentDescription(getString(R.string.redo));
         redo.setTextSize(23);
         redo.setEnabled(pages.canRedo());
         if (!redo.isEnabled()) redo.setAlpha(.4f);
@@ -729,16 +786,16 @@ public class Scanner extends Activity {
         }
         thumbnails(panel);
         LinearLayout tools = row(panel);
-        action(tools,"↻ Drehen",Color.WHITE,v -> { pages.rotate(); changed(); });
-        action(tools,"Filter",SURFACE,v -> {
+        action(tools,getString(R.string.rotate),Color.WHITE,v -> { pages.rotate(); changed(); });
+        action(tools,getString(R.string.filter),SURFACE,v -> {
             String name=pages.names.get(pages.index);
             startActivityForResult(new Intent(this,FilterScreen.class).putExtra("name",name)
                 .putExtra("angle",pages.angle(name)).putExtra("settings",pages.filter(name))
                 .putExtra("count",pages.names.size()),FILTER);
         });
-        action(tools,"Mehr  ⋯",Color.WHITE,v -> new AlertDialog.Builder(this)
-            .setTitle("Seite " + (pages.index+1))
-            .setItems(new String[]{"Zuschneiden","Neu aufnehmen","Verschieben","Text erkennen","Seite löschen"},(d,i) -> {
+        action(tools,getString(R.string.more),Color.WHITE,v -> new AlertDialog.Builder(this)
+            .setTitle(getString(R.string.page,pages.index+1))
+            .setItems(new String[]{getString(R.string.crop),getString(R.string.retake),getString(R.string.move),getString(R.string.recognize_text),getString(R.string.delete_page)},(d,i) -> {
                 if (i == 0) {
                     String name=pages.names.get(pages.index);
                     startActivityForResult(new Intent(this,CropScreen.class).putExtra("name",name)
@@ -752,7 +809,7 @@ public class Scanner extends Activity {
                 } else confirmDelete();
             }).show());
         sources(panel);
-        action(row(panel),"Exportieren  ·  " + count(pages.names.size()), DARK, v -> chooseDestination());
+        action(row(panel),getString(R.string.export_count,count(pages.names.size())), DARK, v -> chooseDestination());
     }
 
     private void thumbnails(LinearLayout parent) {
@@ -775,7 +832,7 @@ public class Scanner extends Activity {
             tile.addView(image,-1,dp(59));
             load(image, pages.names.get(i), true);
             label(tile, String.valueOf(i+1),12,active ? DARK : MUTED,true);
-            tile.setContentDescription("Seite " + (i+1) + ", zum Verschieben gedrückt halten");
+            tile.setContentDescription(getString(R.string.move_hint,i+1));
             tile.setOnClickListener(v -> { pages.index = position; persist(); render(); });
             tile.setOnLongClickListener(v -> v.startDragAndDrop(null,new View.DragShadowBuilder(v),position,0));
             tile.setOnDragListener((v,event) -> {
@@ -818,7 +875,7 @@ public class Scanner extends Activity {
                 runOnUiThread(() -> { if (version == generation) target.setImageBitmap(image); });
             } catch (IOException | RuntimeException e) {
                 runOnUiThread(() -> {
-                    if (!small && version == generation) toast("Bild fehlt. Bitte neu aufnehmen.");
+                    if (!small && version == generation) toast(getString(R.string.missing_image));
                 });
             }
         });
@@ -840,17 +897,17 @@ public class Scanner extends Activity {
 
     private void choosePosition() {
         String[] positions = new String[pages.names.size()];
-        for (int i = 0; i < positions.length; i++) positions[i] = "Position " + (i + 1);
-        new AlertDialog.Builder(this).setTitle("Seite " + (pages.index + 1) + " verschieben")
+        for (int i = 0; i < positions.length; i++) positions[i] = getString(R.string.position,i+1);
+        new AlertDialog.Builder(this).setTitle(getString(R.string.move_page,pages.index+1))
             .setItems(positions, (dialog, target) -> {
                 pages.move(target);
                 changed();
-            }).setNegativeButton("Abbrechen", null).show();
+            }).setNegativeButton(getString(R.string.cancel), null).show();
     }
 
     private void confirmDelete() {
-        new AlertDialog.Builder(this).setTitle("Seite " + (pages.index + 1) + " löschen?")
-            .setNegativeButton("Abbrechen", null).setPositiveButton("Löschen", (dialog, which) -> {
+        new AlertDialog.Builder(this).setTitle(getString(R.string.confirm_delete,pages.index+1))
+            .setNegativeButton(getString(R.string.cancel), null).setPositiveButton(getString(R.string.delete), (dialog, which) -> {
                 pages.remove();
                 changed();
             }).show();
@@ -869,7 +926,7 @@ public class Scanner extends Activity {
         super.onRequestPermissionsResult(request,permissions,results);
         if (request!=CAMERA) return;
         if (results.length>0 && results[0]==android.content.pm.PackageManager.PERMISSION_GRANTED) takePhoto(replacing);
-        else toast("Kamerazugriff fehlt. Du kannst weiter die Galerie verwenden.");
+        else toast(getString(R.string.camera_denied));
     }
 
     private void deviceCamera() {
@@ -879,10 +936,10 @@ public class Scanner extends Activity {
             if (!file.createNewFile()) throw new IOException();
             Intent intent = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
             intent.putExtra(MediaStore.EXTRA_OUTPUT, PhotoProvider.URI);
-            intent.setClipData(ClipData.newRawUri("Foto", PhotoProvider.URI));
+            intent.setClipData(ClipData.newRawUri(getString(R.string.photo), PhotoProvider.URI));
             startActivityForResult(intent.addFlags(GRANTS), DEVICE);
         } catch (IOException | RuntimeException e) {
-            toast("Kamera konnte nicht gestartet werden.");
+            toast(getString(R.string.camera_failed));
         }
     }
 
@@ -895,7 +952,7 @@ public class Scanner extends Activity {
             startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT)
                 .addCategory(Intent.CATEGORY_OPENABLE).setType("image/*")
                 .putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true), IMPORT);
-        } catch (ActivityNotFoundException e) { toast("Keine Bildauswahl verfügbar."); }
+        } catch (ActivityNotFoundException e) { toast(getString(R.string.no_image_picker)); }
     }
 
     private void progress(String message) {
@@ -918,7 +975,7 @@ public class Scanner extends Activity {
         } else if (request == CAMERA || request == DEVICE) {
             if (request == DEVICE) revokeUriPermission(PhotoProvider.URI, GRANTS);
             if (request == CAMERA && result == RESULT_FIRST_USER) {
-                toast("Interne Kamera nicht verfügbar. Öffne Systemkamera.");
+                toast(getString(R.string.camera_fallback));
                 deviceCamera();
             } else if (result == RESULT_OK) {
                 startActivityForResult(new Intent(this,CropScreen.class), CROP_NEW);
@@ -936,7 +993,7 @@ public class Scanner extends Activity {
                     } else append(Collections.singletonList(name));
                 }
             } catch (IOException e) {
-                toast("Bild konnte nicht übernommen werden.");
+                toast(getString(R.string.photo_error));
             } finally {
                 raw.delete();
                 corrected.delete();
@@ -963,7 +1020,7 @@ public class Scanner extends Activity {
     }
 
     private void importImages(List<Uri> images) {
-        progress("Bilder werden importiert …");
+        progress(getString(R.string.importing_images));
         loader.execute(() -> {
             List<String> added = new ArrayList<>();
             for (Uri uri : images) {
@@ -983,7 +1040,7 @@ public class Scanner extends Activity {
             runOnUiThread(() -> {
                 if (isDestroyed()) return;
                 busy = false;
-                if (added.size() < images.size()) toast("Einige Bilder konnten nicht geladen werden.");
+                if (added.size() < images.size()) toast(getString(R.string.some_images_failed));
                 append(added);
             });
         });

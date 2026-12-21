@@ -21,7 +21,7 @@ final class Brand {
 
     static void back(Activity screen, LinearLayout parent, boolean dark) {
         Button b = new Button(screen);
-        b.setText(dark ? "×   Abbrechen" : "‹   Zurück");
+        b.setText(dark ? screen.getString(R.string.cancel_back) : screen.getString(R.string.back));
         b.setAllCaps(false);
         b.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
         b.setBackgroundColor(0);
@@ -33,7 +33,7 @@ final class Brand {
     static LinearLayout navigation(Activity screen, int selected, java.util.function.IntConsumer select) {
         LinearLayout bar = new LinearLayout(screen);
         float density = screen.getResources().getDisplayMetrics().density;
-        String[] titles = {"Start","Dokumente","PDF-Tools"};
+        String[] titles = {screen.getString(R.string.home),screen.getString(R.string.documents),screen.getString(R.string.pdf_tools)};
         int[] icons = {R.drawable.home,R.drawable.folder,R.drawable.tools};
         for (int i=0;i<titles.length;i++) {
             final int index=i;

@@ -21,6 +21,11 @@ public final class DraftBookTest {
         first.rotate();
         DraftBook book = reload(first);
         assert book.entries.size()==1 && book.current.modified==123;
+        assert !book.current.hasCustomTitle();
+        book.current.title="Entwurf";
+        assert !book.current.hasCustomTitle();
+        book.current.rename("Entwurf");
+        assert book.current.hasCustomTitle();
         book.current.title="Vertrag";
         first=book.current.pages;
         first.replace("new.jpg");

@@ -16,7 +16,7 @@ import com.tom_roush.pdfbox.pdmodel.*;
 import java.io.*;
 import java.util.*;
 
-public class PdfTools extends Activity {
+public class PdfTools extends LocalizedActivity {
     private final ArrayList<Uri> files = new ArrayList<>();
     private LinearLayout list;
     private EditText range;
@@ -92,37 +92,37 @@ public class PdfTools extends Activity {
         scroll.addView(list);
         setContentView(root);
         Brand.back(this,list,false);
-        label("PDF-Tools", 24);
+        label(getString(R.string.pdf_tools), 24);
         LinearLayout tabs = new LinearLayout(this);
         list.addView(tabs);
-        button(tabs,"Zusammenführen", split ? -1 : Brand.SURFACE, () -> mode(false));
-        button(tabs,"Aufteilen", split ? Brand.SURFACE : -1, () -> mode(true));
-        label(split ? "Wähle ein PDF und gib die gewünschten Seiten an." :
-            "Füge PDFs in der gewünschten Reihenfolge hinzu.", 16);
+        button(tabs,getString(R.string.merge), split ? -1 : Brand.SURFACE, () -> mode(false));
+        button(tabs,getString(R.string.split), split ? Brand.SURFACE : -1, () -> mode(true));
+        label(split ? getString(R.string.split_hint) :
+            getString(R.string.merge_hint), 16);
         for (int i=0; i<files.size(); i++) {
             final int index = i;
             label((i+1) + ". " + name(files.get(i)), 18);
             if (!split) {
                 LinearLayout actions = new LinearLayout(this);
                 list.addView(actions);
-                if (i>0) button(actions,"Nach oben",-1, () -> move(index,-1));
-                if (i+1<files.size()) button(actions,"Nach unten",-1, () -> move(index,1));
-                button(actions,"Entfernen",-1, () -> { files.remove(index); render(); });
+                if (i>0) button(actions,getString(R.string.move_up),-1, () -> move(index,-1));
+                if (i+1<files.size()) button(actions,getString(R.string.move_down),-1, () -> move(index,1));
+                button(actions,getString(R.string.remove),-1, () -> { files.remove(index); render(); });
             }
         }
-        button(list, split ? "PDF auswählen" : "PDF hinzufügen", Brand.SELECTED, () ->
+        button(list, split ? getString(R.string.choose_pdf) : getString(R.string.add_pdf), Brand.SELECTED, () ->
             startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
                 .setType("application/pdf"),1));
         if (split) {
-            label("Seiten oder Bereiche",16);
+            label(getString(R.string.ranges),16);
             range = new EditText(this);
             range.setSingleLine();
-            range.setHint("z. B. 1, 3-5");
+            range.setHint(getString(R.string.range_hint));
             range.setText(selection);
             list.addView(range);
         }
         if (files.size() >= (split ? 1 : 2))
-            button(list,"Neue PDF speichern",Brand.INK,this::prepare);
+            button(list,getString(R.string.save_pdf),Brand.INK,this::prepare);
     }
 
     private void mode(boolean next) {
@@ -150,10 +150,10 @@ public class PdfTools extends Activity {
             proceed.run();
             return;
         }
-        new AlertDialog.Builder(this).setTitle("Auswahl verwerfen?")
-            .setMessage("Die ausgewählten Originaldateien bleiben erhalten.")
-            .setNegativeButton("Abbrechen",null)
-            .setPositiveButton("Verwerfen",(d,i)->proceed.run()).show();
+        new AlertDialog.Builder(this).setTitle(getString(R.string.discard_selection))
+            .setMessage(getString(R.string.selection_info))
+            .setNegativeButton(getString(R.string.cancel),null)
+            .setPositiveButton(getString(R.string.discard),(d,i)->proceed.run()).show();
     }
 
     private void move(int i,int delta) {
@@ -162,8 +162,8 @@ public class PdfTools extends Activity {
     }
 
     private void error(Exception e) {
-        new AlertDialog.Builder(this).setTitle("PDF konnte nicht gespeichert werden")
-            .setMessage(e.getLocalizedMessage()).setPositiveButton("OK",null).show();
+        new AlertDialog.Builder(this).setTitle(getString(R.string.pdf_save_error))
+            .setMessage(e.getLocalizedMessage()).setPositiveButton(getString(R.string.ok),null).show();
     }
 
     private BitSet pages(String text,int count) throws IOException {
@@ -176,7 +176,7 @@ public class PdfTools extends Activity {
                 if (ends.length>2 || a<1 || b<a || b>count) throw new NumberFormatException();
                 keep.set(a-1,b);
             } catch (NumberFormatException e) {
-                throw new IOException("Gültige Seiten für dieses PDF: 1 bis " + count + ". Beispiel: 1, 3-5.");
+                throw new IOException(getString(R.string.range_error,count));
             }
         }
         return keep;
@@ -194,7 +194,7 @@ public class PdfTools extends Activity {
                     for (Uri uri : files) {
                         try (InputStream in = getContentResolver().openInputStream(uri);
                              PDDocument source = PDDocument.load(in,memory)) {
-                            if (source.isEncrypted()) throw new IOException("Bitte ein ungeschütztes PDF auswählen.");
+                            if (source.isEncrypted()) throw new IOException(getString(R.string.protected_pdf));
                             if (split) {
                                 BitSet keep = pages(selection,source.getNumberOfPages());
                                 Splitter extractor = new Splitter() {
@@ -215,7 +215,7 @@ public class PdfTools extends Activity {
                 pending = result.getAbsolutePath();
             } finally { if (!ready) result.delete(); }
         }, () -> startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
-            .setType("application/pdf").putExtra(Intent.EXTRA_TITLE,split ? "Seiten.pdf" : "Zusammengeführt.pdf"),2));
+            .setType("application/pdf").putExtra(Intent.EXTRA_TITLE,split ? getString(R.string.pages_filename) : getString(R.string.merged_filename)),2));
     }
 
     interface Job { void run() throws Exception; }
@@ -223,7 +223,7 @@ public class PdfTools extends Activity {
     private void runJob(Job work, Runnable done) {
         if (busy) return;
         busy = true;
-        ProgressDialog dialog = ProgressDialog.show(this,"","PDF wird verarbeitet …",true,false);
+        ProgressDialog dialog = ProgressDialog.show(this,"",getString(R.string.processing_pdf),true,false);
         new Thread(() -> {
             Exception failure = null;
             try { work.run(); } catch (Exception e) { failure = e; }
@@ -252,18 +252,18 @@ public class PdfTools extends Activity {
             if (uri == null) { result.delete(); return; }
             if (files.contains(uri)) {
                 result.delete();
-                error(new IOException("Bitte einen neuen Dateinamen wählen."));
+                error(new IOException(getString(R.string.new_filename)));
                 return;
             }
             runJob(() -> {
                 try (InputStream in = new FileInputStream(result);
                      OutputStream out = getContentResolver().openOutputStream(uri,"wt")) {
-                    if (out == null) throw new IOException("Speicherziel nicht verfügbar.");
+                    if (out == null) throw new IOException(getString(R.string.destination_error));
                     byte[] buffer = new byte[32768];
                     int n;
                     while ((n=in.read(buffer)) != -1) out.write(buffer,0,n);
                 } finally { result.delete(); }
-            }, () -> Toast.makeText(this,"PDF gespeichert.",Toast.LENGTH_LONG).show());
+            }, () -> Toast.makeText(this,getString(R.string.pdf_saved),Toast.LENGTH_LONG).show());
         }
     }
 }

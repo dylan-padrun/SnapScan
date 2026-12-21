@@ -10,7 +10,10 @@ final class ScanPrint extends PrintDocumentAdapter {
     private final List<JpegPdf.Page> pages;
     private PrintAttributes attributes;
 
-    ScanPrint(String title,List<JpegPdf.Page> pages) {
+    private final String error;
+
+    ScanPrint(String title,List<JpegPdf.Page> pages,String error) {
+        this.error=error;
         this.title=title;
         this.pages=pages;
     }
@@ -48,7 +51,7 @@ final class ScanPrint extends PrintDocumentAdapter {
                     Math.max(12,(margin*72+999)/1000));
             } catch (IOException | RuntimeException e) {
                 if (cancel.isCanceled()) callback.onWriteCancelled();
-                else callback.onWriteFailed("Druckdaten konnten nicht erstellt werden.");
+                else callback.onWriteFailed(error);
                 return;
             }
             if (cancel.isCanceled()) callback.onWriteCancelled();

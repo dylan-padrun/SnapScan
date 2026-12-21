@@ -9,6 +9,18 @@ final class DraftBook implements Serializable {
         private static final long serialVersionUID = 1L;
         final Pages pages;
         String title;
+        boolean renamed;
+
+        boolean hasCustomTitle() {
+            // Version 1.0 stored a German label even for unnamed drafts.
+            return title != null && (renamed || !"Entwurf".equals(title));
+        }
+
+        void rename(String value) {
+            title=value;
+            renamed=true;
+        }
+
         long modified;
         Entry(Pages pages) { this.pages = pages; }
     }
@@ -23,7 +35,6 @@ final class DraftBook implements Serializable {
         }
         if (selected==null) {
             selected = new Entry(pages);
-            selected.title = "Entwurf";
         } else entries.remove(selected);
         selected.modified = System.currentTimeMillis();
         entries.add(0, selected);

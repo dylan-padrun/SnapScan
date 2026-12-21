@@ -1,9 +1,9 @@
 # SnapScan
 
-![Version 1.0 Midnight](https://img.shields.io/badge/version-1.0%20Midnight-142F56)
+![Version 1.1 Midnight](https://img.shields.io/badge/version-1.1%20Midnight-142F56)
 ![Android 9 or later](https://img.shields.io/badge/Android-9%2B-276749)
 ![Java](https://img.shields.io/badge/language-Java-566782)
-![German interface](https://img.shields.io/badge/interface-German-566782)
+![English and German interface](https://img.shields.io/badge/interface-English%20%7C%20Deutsch-566782)
 
 SnapScan turns photos and scans into searchable PDFs on Android. Capture a multi-page document, adjust the crop and contrast, then export a PDF you can search in German or English.
 
@@ -22,18 +22,25 @@ SnapScan turns photos and scans into searchable PDFs on Android. Capture a multi
 
 ## Installation
 
-SnapScan requires **Android 9 (API 28) or later**. The app interface is in German.
+SnapScan requires **Android 9 (API 28) or later**.
 
-1. Open [GitHub Releases](https://github.com/dylan-padrun/SnapScan/releases) and look for `SnapScan-v1.0.apk` under **Assets**. If no APK is listed, [build it from source](#build-and-test).
+1. Open [GitHub Releases](https://github.com/dylan-padrun/SnapScan/releases) and look for `SnapScan-v1.1.apk` under **Assets**. If no APK is listed, [build it from source](#build-and-test).
 2. Open the APK on your Android device and follow the installation prompts.
 
 Android requires the same signing key for updates. If you need to uninstall an older test build, export important drafts first. Uninstalling removes the app’s private data.
+
+## Language
+
+On the home screen, tap the gear and choose **Settings → Language** (German: **Einstellungen → Sprache**). Choose **System default**, **Deutsch** or **English**. SnapScan remembers your choice across restarts.
+
+The default follows your device’s primary language and uses English for unsupported languages. OCR recognizes both German and English regardless of the interface language.
 
 ## Development history
 
 | Version | Milestone |
 | --- | --- |
-| **1.0 · Midnight** | Redesigned navigation, multiple saved drafts and redo support |
+| **1.1 · Midnight** | English and German interface, automatic language selection and a saved language preference |
+| 1.0 · Midnight | Redesigned navigation, multiple saved drafts and redo support |
 | 0.9 Beta | PDF merging and page extraction |
 | 0.8 | Offline text recognition and searchable PDFs |
 | 0.7 | Document library, PDF import and automatic draft saving |
@@ -55,7 +62,7 @@ To build the APK, install Android SDK Platform 35 and Build Tools 35.0.0. Set `A
 ./build.sh
 ```
 
-The script writes `SnapScan-v1.0.apk` to the project root. For local testing, it creates a signing key at `~/.android/fotopdf-test.jks` if needed. Keep the key outside the repository and retain it for updates.
+The script writes `SnapScan-v1.1.apk` to the project root. For local testing, it creates a signing key at `~/.android/fotopdf-test.jks` if needed. Keep the key outside the repository and retain it for updates.
 
 ## Third-party software
 

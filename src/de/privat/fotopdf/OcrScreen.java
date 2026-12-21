@@ -1,6 +1,5 @@
 package de.privat.fotopdf;
 
-import android.app.Activity;
 import android.content.*;
 import android.graphics.Bitmap;
 import android.os.Bundle;
@@ -8,7 +7,7 @@ import android.view.View;
 import android.widget.*;
 import java.io.*;
 
-public final class OcrScreen extends Activity {
+public final class OcrScreen extends LocalizedActivity {
     private String recognized;
 
     @Override protected void onCreate(Bundle saved) {
@@ -23,13 +22,13 @@ public final class OcrScreen extends Activity {
         setContentView(panel);
         Brand.back(this,panel,false);
         TextView title = new TextView(this);
-        title.setText("Texterkennung");
+        title.setText(getString(R.string.ocr));
         title.setTextColor(Brand.INK);
         title.setTextSize(28);
         title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
         panel.addView(title);
         TextView subtitle = new TextView(this);
-        subtitle.setText("Deutsch und Englisch · Offline");
+        subtitle.setText(getString(R.string.ocr_languages));
         subtitle.setPadding(0, dp(4), 0, dp(18));
         panel.addView(subtitle);
         ScrollView scroll = new ScrollView(this);
@@ -41,18 +40,18 @@ public final class OcrScreen extends Activity {
         text.setBackgroundColor(android.graphics.Color.WHITE);
         scroll.addView(text);
         Button copy = new Button(this);
-        copy.setText("Text kopieren");
+        copy.setText(getString(R.string.copy_text));
         copy.setAllCaps(false);
         Brand.tile(copy, Brand.SELECTED);
         panel.addView(copy, -1, dp(54));
         copy.setOnClickListener(v -> {
             ClipboardManager clipboard = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
             clipboard.setPrimaryClip(ClipData.newPlainText("SnapScan", recognized));
-            if (android.os.Build.VERSION.SDK_INT < 33) Toast.makeText(this, "Text kopiert.", Toast.LENGTH_SHORT).show();
+            if (android.os.Build.VERSION.SDK_INT < 33) Toast.makeText(this, getString(R.string.copied), Toast.LENGTH_SHORT).show();
         });
         recognized = saved == null ? null : saved.getString("text");
         if (recognized != null) { show(text, copy); return; }
-        text.setText("Text wird erkannt …");
+        text.setText(getString(R.string.recognizing));
         copy.setEnabled(false);
         String name = getIntent().getStringExtra("name");
         int angle = getIntent().getIntExtra("angle", 0);
@@ -69,14 +68,14 @@ public final class OcrScreen extends Activity {
                     show(text, copy);
                 });
             } catch (IOException | RuntimeException | LinkageError error) {
-                runOnUiThread(() -> text.setText("Texterkennung konnte nicht gestartet werden."));
+                runOnUiThread(() -> text.setText(getString(R.string.ocr_failed)));
             }
         }, "SnapScan-OCR").start();
     }
 
     private void show(TextView text, Button copy) {
         text.setTextIsSelectable(!recognized.isEmpty());
-        text.setText(recognized.isEmpty() ? "Kein lesbarer Text gefunden." : recognized);
+        text.setText(recognized.isEmpty() ? getString(R.string.no_text) : recognized);
         copy.setEnabled(!recognized.isEmpty());
     }
 

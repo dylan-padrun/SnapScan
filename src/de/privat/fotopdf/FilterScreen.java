@@ -1,6 +1,5 @@
 package de.privat.fotopdf;
 
-import android.app.Activity;
 import android.content.Intent;
 import android.graphics.*;
 import android.os.Bundle;
@@ -9,12 +8,12 @@ import android.widget.*;
 import java.io.*;
 import java.util.concurrent.*;
 
-public final class FilterScreen extends Activity {
+public final class FilterScreen extends LocalizedActivity {
     private static final int DARK=Brand.INK, SELECTED=Brand.SELECTED, SURFACE=Brand.SURFACE;
     private final ExecutorService worker=Executors.newSingleThreadExecutor();
     private final Button[] modes=new Button[4];
     private final SeekBar[] sliders=new SeekBar[3];
-    private final String[] titles={"Helligkeit","Kontrast","Schärfe"};
+
     private ImageView preview;
     private TextView status;
     private CheckBox shadow;
@@ -77,14 +76,14 @@ public final class FilterScreen extends Activity {
 
         Brand.back(this,body,false);
         LinearLayout header=row(body);
-        header.addView(label("Bildqualität",22,true),new LinearLayout.LayoutParams(0,-2,1.65f));
-        button(header,"Zurücksetzen",v -> show(Filters.ORIGINAL));
+        header.addView(label(getString(R.string.image_quality),22,true),new LinearLayout.LayoutParams(0,-2,1.65f));
+        button(header,getString(R.string.reset),v -> show(Filters.ORIGINAL));
         boolean wide=getResources().getConfiguration().orientation==2;
         LinearLayout work=new LinearLayout(this);
         work.setOrientation(wide ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
         body.addView(work,new LinearLayout.LayoutParams(-1,0,1));
         preview=new ImageView(this);
-        preview.setContentDescription("Vorschau, zum Vergleichen gedrückt halten");
+        preview.setContentDescription(getString(R.string.compare_description));
         preview.setBackgroundColor(Brand.SURFACE);
         preview.setOnTouchListener((v,event) -> {
             if (original==null) return false;
@@ -101,11 +100,12 @@ public final class FilterScreen extends Activity {
         LinearLayout panel=new LinearLayout(this);
         panel.setOrientation(LinearLayout.VERTICAL);
         scroll.addView(panel);
-        status=label("Bild wird geladen …",12,false);
+        status=label(getString(R.string.loading_image),12,false);
         status.setGravity(Gravity.CENTER);
         panel.addView(status,-1,dp(26));
         LinearLayout choices=row(panel);
-        String[] labels={"Farbe","Brillant","Grau","S/W"};
+        String[] titles={getString(R.string.brightness),getString(R.string.contrast),getString(R.string.sharpness)};
+        String[] labels={getString(R.string.color),getString(R.string.vivid),getString(R.string.gray),getString(R.string.monochrome)};
         for (int i=0;i<4;i++) {
             final int item=i;
             modes[i]=button(choices,labels[i],v -> select(item));
@@ -134,7 +134,7 @@ public final class FilterScreen extends Activity {
             });
         }
         shadow=new CheckBox(this);
-        shadow.setText("Schatten reduzieren");
+        shadow.setText(getString(R.string.shadows));
         shadow.setTextSize(15);
         shadow.setTextColor(DARK);
         shadow.setButtonTintList(android.content.res.ColorStateList.valueOf(DARK));
@@ -142,8 +142,8 @@ public final class FilterScreen extends Activity {
         panel.addView(shadow,-1,dp(46));
         LinearLayout actions=row(body);
         int count=getIntent().getIntExtra("count",1);
-        if (count>1) button(actions,"Alle "+count+" Seiten",v -> apply(true));
-        style(button(actions,count>1?"Diese Seite":"Übernehmen",v -> apply(false)),true);
+        if (count>1) button(actions,getString(R.string.all_pages,count),v -> apply(true));
+        style(button(actions,count>1?getString(R.string.this_page):getString(R.string.apply),v -> apply(false)),true);
 
         Filters start=(Filters)(state==null ? getIntent().getSerializableExtra("settings") : state.getSerializable("settings"));
         show(start);
@@ -159,7 +159,7 @@ public final class FilterScreen extends Activity {
                     schedule();
                 });
             } catch (IOException | RuntimeException e) {
-                runOnUiThread(() -> { Toast.makeText(this,"Bild nicht lesbar",Toast.LENGTH_LONG).show(); finish(); });
+                runOnUiThread(() -> { Toast.makeText(this,getString(R.string.image_unreadable),Toast.LENGTH_LONG).show(); finish(); });
             }
         });
     }
@@ -186,9 +186,9 @@ public final class FilterScreen extends Activity {
     @Override public void onBackPressed() {
         Filters initial=(Filters)getIntent().getSerializableExtra("settings");
         if (initial==null || initial.key().equals(settings().key())) { finish(); return; }
-        new android.app.AlertDialog.Builder(this).setTitle("Filteränderungen verwerfen?")
-            .setNegativeButton("Weiter bearbeiten",null)
-            .setPositiveButton("Verwerfen",(d,i)->finish()).show();
+        new android.app.AlertDialog.Builder(this).setTitle(getString(R.string.discard_filters))
+            .setNegativeButton(getString(R.string.keep_editing),null)
+            .setPositiveButton(getString(R.string.discard),(d,i)->finish()).show();
     }
 
     private void apply(boolean all) {
@@ -200,7 +200,7 @@ public final class FilterScreen extends Activity {
     private void schedule() {
         generation++;
         if (original==null) return;
-        status.setText("Vorschau wird aktualisiert …");
+        status.setText(getString(R.string.updating_preview));
         preview.removeCallbacks(update);
         preview.postDelayed(update,90);
     }
@@ -221,7 +221,7 @@ public final class FilterScreen extends Activity {
 
     private void display() {
         preview.setImageBitmap(comparing || result==null ? original : result);
-        status.setText(comparing ? "Original" : "Bild gedrückt halten zum Vergleichen");
+        status.setText(comparing ? getString(R.string.original) : getString(R.string.compare_hint));
     }
 
     static Bitmap filtered(Bitmap source,Filters settings,boolean preserve) {

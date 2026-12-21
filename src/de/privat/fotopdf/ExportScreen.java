@@ -16,7 +16,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.concurrent.*;
 
-public final class ExportScreen extends Activity {
+public final class ExportScreen extends LocalizedActivity {
     private static final int DARK=Brand.INK, SELECTED=Brand.SELECTED, SURFACE=Brand.SURFACE, MUTED=Brand.MUTED;
     private static final int[] LIMITS={1200,1800,2400}, QUALITY={60,82,95};
     private static final int CREATE=1;
@@ -107,8 +107,8 @@ public final class ExportScreen extends Activity {
         root.addView(body);
         setContentView(root);
         Brand.back(this,body,false);
-        label(body,"Exportieren",28,DARK,4);
-        label(body,"Dateiname",14,MUTED,12);
+        label(body,getString(R.string.export),28,DARK,4);
+        label(body,getString(R.string.filename),14,MUTED,12);
         LinearLayout input=row(body);
         input.setBackground(shape(Color.WHITE));
         input.setPadding(dp(10),0,dp(10),0);
@@ -122,21 +122,21 @@ public final class ExportScreen extends Activity {
         name.setSelectAllOnFocus(true);
         input.addView(name,new LinearLayout.LayoutParams(0,dp(48),1));
         suffix=label(input,"",15,DARK,3);
-        label(body,"Format",14,MUTED,12);
+        label(body,getString(R.string.file_format),14,MUTED,12);
         LinearLayout formats=row(body);
         pdf=action(formats,"PDF",v -> choose(false,level));
         jpeg=action(formats,"JPG",v -> choose(true,level));
         description=label(body,"",13,MUTED,2);
-        label(body,"Qualität",14,MUTED,12);
+        label(body,getString(R.string.quality),14,MUTED,12);
         LinearLayout quality=row(body);
-        String[] titles={"Kompakt","Standard","Hoch"};
+        String[] titles={getString(R.string.compact),getString(R.string.standard),getString(R.string.high)};
         for (int i=0;i<3;i++) {
             int selected=i;
             levels[i]=action(quality,titles[i],v -> choose(jpg,selected));
         }
         detail=label(body,"",13,MUTED,2);
         searchable = new CheckBox(this);
-        searchable.setText("PDF durchsuchbar machen");
+        searchable.setText(getString(R.string.searchable_pdf));
         searchable.setChecked(state != null && state.getBoolean("searchable"));
         searchable.setOnCheckedChangeListener((button, checked) -> choose(jpg, level));
         body.addView(searchable);
@@ -147,13 +147,13 @@ public final class ExportScreen extends Activity {
         LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);
         p.setMargins(dp(3),dp(14),dp(3),dp(12));
         body.addView(card,p);
-        label(card,"Dateigröße",14,Brand.SURFACE,2);
+        label(card,getString(R.string.file_size),14,Brand.SURFACE,2);
         size=label(card,"",24,Color.WHITE,0);
-        save=action(row(body),"Speichern",v -> save());
+        save=action(row(body),getString(R.string.save),v -> save());
         Brand.tile(save,Brand.INK);
         LinearLayout actions=row(body);
-        share=action(actions,"Teilen",v -> share());
-        print=action(actions,"Drucken",v -> print());
+        share=action(actions,getString(R.string.share),v -> share());
+        print=action(actions,getString(R.string.print),v -> print());
         worker.execute(this::expire);
         choose(jpg,level);
     }
@@ -191,12 +191,12 @@ public final class ExportScreen extends Activity {
         style(jpeg,jpg);
         for (int i=0;i<levels.length;i++) style(levels[i],i==level);
         suffix.setText(jpg?".jpg":".pdf");
-        description.setText(jpg ? "Nur Seite "+(pages.index+1)+" von "+n :
-            (n==1?"Eine Seite":"Alle "+n+" Seiten")+"  ·  A4");
-        detail.setText("Bis "+LIMITS[level]+" px  ·  JPEG-Qualität "+QUALITY[level]+" %");
+        description.setText(jpg ? getString(R.string.only_page,pages.index+1,n) :
+            (n==1?getString(R.string.single_page):getString(R.string.all_pages,n))+"  ·  A4");
+        detail.setText(getString(R.string.image_details,LIMITS[level],QUALITY[level]));
         searchable.setVisibility(jpg ? View.GONE : View.VISIBLE);
         boolean withText = !asImage && searchable.isChecked();
-        size.setText(withText ? "Text wird erkannt …" : "Wird berechnet …");
+        size.setText(withText ? getString(R.string.recognizing) : getString(R.string.calculating));
         enable(false);
         File previous=output;
         output=null;
@@ -235,13 +235,13 @@ public final class ExportScreen extends Activity {
                     output=result;
                     printPages=files;
                     size.setText(android.text.format.Formatter.formatFileSize(this,result.length()));
-                    if (withText) description.append(" · Text auf " + counted + " von " + n + " Seiten");
+                    if (withText) description.append(" · " + getString(R.string.text_pages,counted,n));
                     enable(true);
                 });
             } catch (IOException | RuntimeException | LinkageError e) {
                 clean(dir);
                 runOnUiThread(() -> {
-                    if (current==version) size.setText(withText ? "PDF mit Text konnte nicht erstellt werden" : "Export fehlgeschlagen");
+                    if (current==version) size.setText(withText ? getString(R.string.searchable_error) : getString(R.string.export_failed));
                 });
             }
         });
@@ -251,7 +251,7 @@ public final class ExportScreen extends Activity {
         try {
             startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
                 .setType(mime()).putExtra(Intent.EXTRA_TITLE,title()),CREATE);
-        } catch (ActivityNotFoundException e) { message("Keine Dateiauswahl verfügbar."); }
+        } catch (ActivityNotFoundException e) { message(getString(R.string.no_picker)); }
     }
 
     @Override protected void onActivityResult(int request,int result,Intent data) {
@@ -261,7 +261,7 @@ public final class ExportScreen extends Activity {
         saving=true;
         enable(false);
         name.setEnabled(false);
-        size.setText("Wird gespeichert …");
+        size.setText(getString(R.string.saving));
         worker.execute(() -> {
             File source=prepared;
             try {
@@ -276,7 +276,7 @@ public final class ExportScreen extends Activity {
                     if (isDestroyed()) return;
                     saving=false;
                     name.setEnabled(true);
-                    message("Speichern fehlgeschlagen. Bitte erneut versuchen.");
+                    message(getString(R.string.saving_failed));
                     choose(jpg,level);
                 });
                 return;
@@ -284,7 +284,7 @@ public final class ExportScreen extends Activity {
             new Recent(this).add(destination,jpg?1:pages.names.size(),jpg);
             runOnUiThread(() -> {
                 if (isDestroyed()) return;
-                message(jpg?"JPG gespeichert.":"PDF gespeichert.");
+                message(jpg?getString(R.string.jpg_saved):getString(R.string.pdf_saved));
                 setResult(RESULT_OK,new Intent().putExtra("pdf",!jpg));
                 finish();
             });
@@ -303,17 +303,17 @@ public final class ExportScreen extends Activity {
             .putExtra(Intent.EXTRA_SUBJECT,title()).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
         send.setClipData(ClipData.newRawUri(title(),uri));
         try {
-            startActivity(Intent.createChooser(send,"Teilen über"));
+            startActivity(Intent.createChooser(send,getString(R.string.share_via)));
             shared.add(output.getParentFile());
-        } catch (RuntimeException e) { message("Teilen ist nicht verfügbar."); }
+        } catch (RuntimeException e) { message(getString(R.string.share_failed)); }
     }
 
     private void print() {
         try {
             PrintManager service=(PrintManager)getSystemService(PRINT_SERVICE);
-            service.print(title(),new ScanPrint(title(),printPages),new PrintAttributes.Builder()
+            service.print(title(),new ScanPrint(title(),printPages,getString(R.string.print_data_error)),new PrintAttributes.Builder()
                 .setMediaSize(PrintAttributes.MediaSize.ISO_A4).build());
-        } catch (RuntimeException e) { message("Druckdienst nicht verfügbar."); }
+        } catch (RuntimeException e) { message(getString(R.string.print_failed)); }
     }
 
     private static void clean(File dir) {

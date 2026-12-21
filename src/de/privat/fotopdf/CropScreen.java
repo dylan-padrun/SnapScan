@@ -8,7 +8,7 @@ import android.view.*;
 import android.widget.*;
 import java.io.*;
 
-public final class CropScreen extends Activity {
+public final class CropScreen extends LocalizedActivity {
     static File result(Activity activity) { return new File(activity.getCacheDir(),"corrected.jpg"); }
     private Bitmap photo;
     private float[] detected;
@@ -26,7 +26,7 @@ public final class CropScreen extends Activity {
         root.setBackgroundColor(Brand.INK);
         Brand.back(this,root,true);
         TextView title=new TextView(this);
-        title.setText("Seite zuschneiden");
+        title.setText(getString(R.string.crop_page));
         title.setTypeface(Typeface.DEFAULT_BOLD);
         title.setTextSize(23);
         title.setTextColor(Color.WHITE);
@@ -36,19 +36,19 @@ public final class CropScreen extends Activity {
         hint.setTextSize(14);
         hint.setTextColor(Brand.SURFACE);
         hint.setPadding(dp(18),0,dp(14),dp(6));
-        hint.setText("Dokument wird gesucht …");
+        hint.setText(getString(R.string.finding_document));
         root.addView(hint);
         corners=new Corners();
         root.addView(corners,new LinearLayout.LayoutParams(-1,0,1));
         LinearLayout bar=new LinearLayout(this);
         bar.setPadding(dp(9),dp(4),dp(9),dp(14));
         root.addView(bar,-1,-2);
-        button(bar,"Ganzes Bild",false,v -> corners.set(DocumentEdges.full()));
-        button(bar,"Auto",false,v -> {
+        button(bar,getString(R.string.full_image),false,v -> corners.set(DocumentEdges.full()));
+        button(bar,getString(R.string.automatic),false,v -> {
             if (detected!=null) corners.set(detected);
-            else hint.setText("Kein sicherer Rand. Ziehe die vier Ecken.");
+            else hint.setText(getString(R.string.no_edge));
         });
-        button(bar,"Übernehmen",true,v -> apply());
+        button(bar,getString(R.string.apply),true,v -> apply());
         setContentView(root);
 
         String name=getIntent().getStringExtra("name");
@@ -62,13 +62,13 @@ public final class CropScreen extends Activity {
                     if (isDestroyed()) return;
                     photo=source;
                     detected=auto;
-                    hint.setText(auto==null ? "Ziehe die vier Ecken an den Blattrand." :
-                        "Blattrand erkannt. Ziehe die Ecken bei Bedarf.");
+                    hint.setText(auto==null ? getString(R.string.drag_corners) :
+                        getString(R.string.adjust_corners));
                     float[] saved=state==null ? null : state.getFloatArray("points");
                     corners.set(saved!=null ? saved : auto!=null ? auto : DocumentEdges.full());
                 });
             } catch (IOException | RuntimeException e) {
-                runOnUiThread(() -> { Toast.makeText(this,"Bild nicht lesbar",Toast.LENGTH_LONG).show(); finish(); });
+                runOnUiThread(() -> { Toast.makeText(this,getString(R.string.image_unreadable),Toast.LENGTH_LONG).show(); finish(); });
             }
         }).start();
     }
@@ -100,9 +100,9 @@ public final class CropScreen extends Activity {
         boolean capture=getIntent().getStringExtra("name")==null;
         if (capture || !java.util.Arrays.equals(corners.q,detected==null ? DocumentEdges.full() : detected)) {
             new android.app.AlertDialog.Builder(this)
-                .setTitle(capture ? "Aufnahme verwerfen?" : "Zuschnitt verwerfen?")
-                .setNegativeButton("Weiter bearbeiten",null)
-                .setPositiveButton("Verwerfen",(d,i)->finish()).show();
+                .setTitle(capture ? getString(R.string.discard_capture) : getString(R.string.discard_crop))
+                .setNegativeButton(getString(R.string.keep_editing),null)
+                .setPositiveButton(getString(R.string.discard),(d,i)->finish()).show();
         } else finish();
     }
 
@@ -133,7 +133,7 @@ public final class CropScreen extends Activity {
             return;
         }
         saving=true;
-        hint.setText("Perspektive wird korrigiert …");
+        hint.setText(getString(R.string.correcting));
         new Thread(() -> {
             try {
                 for (int i=0;i<8;i+=2) {
@@ -157,7 +157,7 @@ public final class CropScreen extends Activity {
                 } finally { corrected.recycle(); }
                 runOnUiThread(() -> { setResult(RESULT_OK); finish(); });
             } catch (IOException | RuntimeException e) {
-                runOnUiThread(() -> { saving=false; hint.setText("Zuschnitt fehlgeschlagen. Prüfe die Ecken."); });
+                runOnUiThread(() -> { saving=false; hint.setText(getString(R.string.crop_failed)); });
             }
         }).start();
     }

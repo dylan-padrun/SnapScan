@@ -1,6 +1,5 @@
 package de.privat.fotopdf;
 
-import android.app.Activity;
 import android.graphics.*;
 import android.hardware.Camera;
 import android.os.*;
@@ -11,7 +10,7 @@ import java.util.List;
 import java.util.concurrent.*;
 
 @SuppressWarnings("deprecation")
-public final class CameraScreen extends Activity implements SurfaceHolder.Callback {
+public final class CameraScreen extends LocalizedActivity implements SurfaceHolder.Callback {
     private Camera camera;
     private SurfaceView surface;
     private TextView hint;
@@ -35,7 +34,7 @@ public final class CameraScreen extends Activity implements SurfaceHolder.Callba
         hint.setGravity(Gravity.CENTER);
         hint.setTextSize(16);
         hint.setTextColor(Color.WHITE);
-        hint.setText("Kamera startet …");
+        hint.setText(getString(R.string.camera_starting));
         root.addView(hint,-1,dp(60));
         FrameLayout frame=new FrameLayout(this);
         root.addView(frame,new LinearLayout.LayoutParams(-1,0,1));
@@ -47,13 +46,13 @@ public final class CameraScreen extends Activity implements SurfaceHolder.Callba
         LinearLayout bar=new LinearLayout(this);
         bar.setPadding(dp(6),dp(10),dp(6),dp(16));
         root.addView(bar,-1,-2);
-        flash=button(bar,"Licht aus",v -> toggleFlash());
-        shutter=button(bar,"Aufnehmen",v -> capture());
+        flash=button(bar,getString(R.string.light_off),v -> toggleFlash());
+        shutter=button(bar,getString(R.string.capture),v -> capture());
         shutter.setBackgroundColor(Brand.SELECTED);
         shutter.setTextColor(Brand.INK);
-        auto=button(bar,"Auto aus",v -> {
+        auto=button(bar,getString(R.string.auto_off),v -> {
             automatic=!automatic;
-            auto.setText(automatic?"Auto an":"Auto aus");
+            auto.setText(automatic?getString(R.string.auto_on):getString(R.string.auto_off));
             stability=new DocumentEdges.Stability();
         });
         setContentView(root);
@@ -91,7 +90,7 @@ public final class CameraScreen extends Activity implements SurfaceHolder.Callba
             camera=null;
         }
         torch=false;
-        flash.setText("Licht aus");
+        flash.setText(getString(R.string.light_off));
         flash.setEnabled(false);
         shutter.setEnabled(false);
         auto.setEnabled(false);
@@ -144,9 +143,9 @@ public final class CameraScreen extends Activity implements SurfaceHolder.Callba
             boolean light=modes!=null && modes.contains(Camera.Parameters.FLASH_MODE_TORCH)
                 && modes.contains(Camera.Parameters.FLASH_MODE_OFF);
             flash.setEnabled(light);
-            if (!light) flash.setText("Kein Licht");
+            if (!light) flash.setText(getString(R.string.no_light));
             stability=new DocumentEdges.Stability();
-            hint.setText("Alle vier Ecken im Bild halten");
+            hint.setText(getString(R.string.frame_hint));
             sample();
         } catch (IOException | RuntimeException error) {
             release();
@@ -162,9 +161,9 @@ public final class CameraScreen extends Activity implements SurfaceHolder.Callba
             p.setFlashMode(torch?Camera.Parameters.FLASH_MODE_OFF:Camera.Parameters.FLASH_MODE_TORCH);
             camera.setParameters(p);
             torch=!torch;
-            flash.setText(torch?"Licht an":"Licht aus");
+            flash.setText(torch?getString(R.string.light_on):getString(R.string.light_off));
             stability=new DocumentEdges.Stability();
-        } catch (RuntimeException e) { hint.setText("Licht nicht verfügbar"); }
+        } catch (RuntimeException e) { hint.setText(getString(R.string.light_unavailable)); }
     }
 
     private void sample() {
@@ -182,8 +181,8 @@ public final class CameraScreen extends Activity implements SurfaceHolder.Callba
                 runOnUiThread(() -> {
                     if (owner!=camera || shooting) return;
                     overlay.show(points);
-                    if (points==null) hint.setText("Alle vier Ecken im Bild halten");
-                    else hint.setText(automatic?"Erkannt · ruhig halten":"Blattrand erkannt");
+                    if (points==null) hint.setText(getString(R.string.frame_hint));
+                    else hint.setText(automatic?getString(R.string.hold_still):getString(R.string.edge_found));
                     if (automatic && stability.ready(points,SystemClock.elapsedRealtime())) capture();
                     else surface.postDelayed(next,160);
                 });
@@ -194,7 +193,7 @@ public final class CameraScreen extends Activity implements SurfaceHolder.Callba
     private void capture() {
         if (shooting || camera==null) return;
         shooting=true;
-        hint.setText("Aufnahme …");
+        hint.setText(getString(R.string.capturing));
         try {
             camera.takePicture(null,null,(bytes,owner) -> {
                 if (camera!=owner) return;
