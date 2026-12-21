@@ -1,47 +1,62 @@
 # SnapScan
 
-**Dokumentenscanner für Android ab Version 9 · Version 1.0 „Midnight“**
+![Version 1.0 Midnight](https://img.shields.io/badge/version-1.0%20Midnight-142F56)
+![Android 9 or later](https://img.shields.io/badge/Android-9%2B-276749)
+![Java](https://img.shields.io/badge/language-Java-566782)
+![German interface](https://img.shields.io/badge/interface-German-566782)
 
-SnapScan erstellt mehrseitige PDFs aus Kameraaufnahmen und vorhandenen Bildern. Die App verarbeitet Dokumente direkt auf dem Gerät. Auch die Texterkennung für Deutsch und Englisch funktioniert offline.
+SnapScan turns photos and scans into searchable PDFs on Android. Capture a multi-page document, adjust the crop and contrast, then export a PDF you can search in German or English.
+
+**Document processing runs entirely on your device.** SnapScan works offline, requires no account and requests no internet permission.
+
+[![View APK releases](https://img.shields.io/badge/View%20APK%20releases-142F56?style=for-the-badge&logo=github)](https://github.com/dylan-padrun/SnapScan/releases)
+[![Build from source](https://img.shields.io/badge/Build%20from%20source-EFF4FB?style=for-the-badge)](#build-and-test)
+
+## Features
+
+- **Capture and enhance** — Detect page edges, correct perspective, crop manually and adjust brightness, contrast and sharpness.
+- **Edit and organize** — Reorder, rotate or replace pages. Undo and redo edits, switch between drafts and organize scans with folders and favorites.
+- **Recognize text** — Copy text from a page or add a searchable text layer to a PDF using offline OCR.
+- **Work with PDFs** — Merge existing PDFs or extract selected pages into a new file.
+- **Export and share** — Save a complete PDF or a single page as a JPG, choose the image quality, share or print.
 
 ## Installation
 
-Die Installationsdatei für Version 1.0 heißt `SnapScan-v1.0.apk`. Öffne sie auf deinem Android-Gerät. „Midnight“ bezeichnet das Design dieser Version.
+SnapScan requires **Android 9 (API 28) or later**. The app interface is in German.
 
-Ein Update setzt denselben Signierschlüssel voraus. Falls Android eine ältere Testinstallation nicht aktualisieren kann, sichere deine Entwürfe vor einer Deinstallation als PDF.
+1. Open [GitHub Releases](https://github.com/dylan-padrun/SnapScan/releases) and look for `SnapScan-v1.0.apk` under **Assets**. If no APK is listed, [build it from source](#build-and-test).
+2. Open the APK on your Android device and follow the installation prompts.
 
-## Funktionen
+Android requires the same signing key for updates. If you need to uninstall an older test build, export important drafts first. Uninstalling removes the app’s private data.
 
-- Dokumentränder automatisch erkennen, Perspektive korrigieren und Bildqualität anpassen
-- Seiten sortieren, drehen oder ersetzen und Änderungen rückgängig machen
-- Mehrere Entwürfe getrennt bearbeiten und später fortsetzen
-- Scans in Ordnern organisieren, durchsuchen und als Favoriten markieren
-- Durchsuchbare PDFs oder einzelne JPGs speichern, teilen und drucken
-- Vorhandene PDFs zusammenführen oder ausgewählte Seiten als neue PDF speichern
+## Development history
 
-## Entwicklung
-
-| Version | Meilenstein |
+| Version | Milestone |
 | --- | --- |
-| 0.1–0.3 | Erste Version als „Foto PDF“ mit Kamera, Galerieimport und mehrseitigen Dokumenten |
-| 0.4–0.5 | Automatische Randerkennung, perspektivischer Zuschnitt und Bildfilter |
-| 0.6–0.6.1 | Exportoptionen, Teilen und Drucken sowie Umbenennung in SnapScan |
-| 0.7 | Dokumentenverwaltung, PDF-Import und automatisch gespeicherter Entwurf |
-| 0.8 | Offline-Texterkennung und durchsuchbare PDFs |
-| 0.9 Beta | Werkzeuge zum Zusammenführen und Aufteilen von PDFs |
-| **1.0** | **Midnight-Design, neue Navigation, mehrere Entwürfe und Wiederholen von Änderungen** |
+| **1.0 · Midnight** | Redesigned navigation, multiple saved drafts and redo support |
+| 0.9 Beta | PDF merging and page extraction |
+| 0.8 | Offline text recognition and searchable PDFs |
+| 0.7 | Document library, PDF import and automatic draft saving |
+| 0.6–0.6.1 | Export options, sharing, printing and the SnapScan name |
+| 0.4–0.5 | Edge detection, perspective correction and image filters |
+| 0.1–0.3 | First prototype as *Foto PDF*, with camera capture, gallery import and multi-page PDFs |
 
-## Bauen und testen
+## Build and test
 
-Der Build benötigt Linux mit Bash, JDK 17, Android SDK Platform 35 und Build Tools 35.0.0. Setze `ANDROID_HOME` auf das Android-SDK. Für den ersten Build werden außerdem `curl`, `zip`, `unzip` und eine Internetverbindung benötigt.
+Run the Java tests on Linux with Bash and JDK 17. The tests do not require the Android SDK.
 
-| Befehl | Ergebnis |
-| --- | --- |
-| `./test.sh` | Java-Tests ausführen, nur JDK erforderlich |
-| `./build.sh` | `SnapScan-v1.0.apk` im Projektordner erstellen |
+```bash
+./test.sh
+```
 
-Für lokale Builds erzeugt das Skript bei Bedarf einen Testschlüssel unter `~/.android/fotopdf-test.jks`. Bewahre den Schlüssel für spätere Updates sicher außerhalb des Repositorys auf.
+To build the APK, install Android SDK Platform 35 and Build Tools 35.0.0. Set `ANDROID_HOME` to your SDK directory. The build also uses `curl`, `zip` and `unzip`. The first build downloads dependencies and checks their SHA-256 hashes.
 
-## Abhängigkeiten
+```bash
+./build.sh
+```
 
-SnapScan nutzt Tesseract über tess-two für die Texterkennung und PdfBox-Android für die PDF-Werkzeuge. Das Build-Skript prüft die Downloads anhand ihrer SHA-256-Prüfsummen. Die Lizenzhinweise der verwendeten Bibliotheken und Sprachmodelle liegen unter [licenses/](licenses/).
+The script writes `SnapScan-v1.0.apk` to the project root. For local testing, it creates a signing key at `~/.android/fotopdf-test.jks` if needed. Keep the key outside the repository and retain it for updates.
+
+## Third-party software
+
+SnapScan uses Tesseract via tess-two for OCR and PdfBox-Android for PDF operations. See [third-party license notices](licenses/) for the libraries and language models.
