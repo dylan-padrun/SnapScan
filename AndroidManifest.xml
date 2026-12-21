@@ -1,0 +1,23 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="de.privat.fotopdf" android:versionCode="11" android:versionName="1.0">
+    <uses-sdk android:minSdkVersion="28" android:targetSdkVersion="35"/>
+    <uses-permission android:name="android.permission.CAMERA"/>
+    <uses-feature android:name="android.hardware.camera" android:required="false"/>
+    <uses-feature android:name="android.hardware.camera.autofocus" android:required="false"/>
+    <application android:label="SnapScan" android:allowBackup="false"
+        android:icon="@drawable/scanner" android:theme="@style/Midnight">
+        <activity android:name=".PdfTools" android:configChanges="orientation|screenSize" android:exported="false"/>
+        <activity android:name=".OcrScreen" android:exported="false"/>
+        <activity android:name=".ExportScreen" android:configChanges="orientation|screenSize" android:exported="false"/>
+        <activity android:name=".FilterScreen" android:exported="false"/>
+        <activity android:name=".CameraScreen" android:screenOrientation="portrait" android:exported="false"/>
+        <activity android:name=".CropScreen" android:exported="false" android:configChanges="orientation|screenSize"/>
+        <provider android:name=".PhotoProvider" android:authorities="de.privat.fotopdf.photo"
+            android:exported="false" android:grantUriPermissions="true"/>
+        <activity android:configChanges="orientation|screenSize" android:name=".Scanner" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

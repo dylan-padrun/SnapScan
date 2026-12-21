@@ -1,0 +1,10 @@
+<resources>
+    <style name="Midnight" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:colorAccent">#142F56</item>
+        <item name="android:colorPrimary">#142F56</item>
+        <item name="android:colorPrimaryDark">#142F56</item>
+        <item name="android:windowBackground">#FFFFFF</item>
+        <item name="android:navigationBarColor">#FFFFFF</item>
+        <item name="android:windowLightNavigationBar">true</item>
+    </style>
+</resources>
