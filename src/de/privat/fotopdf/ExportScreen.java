@@ -154,6 +154,7 @@ public final class ExportScreen extends LocalizedActivity {
         LinearLayout actions=row(body);
         share=action(actions,getString(R.string.share),v -> share());
         print=action(actions,getString(R.string.print),v -> print());
+        action(row(body),getString(R.string.email),v -> { if (output!=null && !saving) recipients(); });
         worker.execute(this::expire);
         choose(jpg,level);
     }
@@ -295,6 +296,54 @@ public final class ExportScreen extends LocalizedActivity {
         byte[] block=new byte[65536];
         int n;
         while ((n=in.read(block))!=-1) out.write(block,0,n);
+    }
+
+    private void recipients() {
+        android.content.SharedPreferences prefs=getSharedPreferences("recipients",MODE_PRIVATE);
+        java.util.ArrayList<String> saved=new java.util.ArrayList<>(prefs.getStringSet("emails",new java.util.HashSet<>()));
+        java.util.Collections.sort(saved);
+        String[] labels=new String[saved.size()+1];
+        for(int i=0;i<saved.size();i++) labels[i]=saved.get(i);
+        labels[saved.size()]=getString(R.string.add_email);
+        new android.app.AlertDialog.Builder(this).setTitle(R.string.email)
+            .setItems(labels,(dialog,index)->{
+                if(index<saved.size()) { mail(saved.get(index)); return; }
+                EditText input=new EditText(this);
+                input.setInputType(android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS);
+                android.app.AlertDialog add=new android.app.AlertDialog.Builder(this).setTitle(R.string.add_email)
+                    .setView(input).setNegativeButton(R.string.cancel,null).setPositiveButton(R.string.save,null).show();
+                add.getButton(-1).setOnClickListener(v->{
+                    String address=input.getText().toString().trim();
+                    if(!android.util.Patterns.EMAIL_ADDRESS.matcher(address).matches()) { input.setError(getString(R.string.invalid_email)); return; }
+                    java.util.Set<String> all=new java.util.HashSet<>(saved);
+                    all.add(address);
+                    prefs.edit().putStringSet("emails",all).apply();
+                    add.dismiss();
+                    mail(address);
+                });
+            }).setNeutralButton(R.string.remove,(dialog,index)->{
+                if(saved.isEmpty()) return;
+                new android.app.AlertDialog.Builder(this).setTitle(R.string.remove)
+                    .setItems(saved.toArray(new String[0]),(a,i)->{
+                        java.util.Set<String> all=new java.util.HashSet<>(saved);
+                        all.remove(saved.get(i));
+                        prefs.edit().putStringSet("emails",all).apply();
+                    }).setNegativeButton(R.string.cancel,null).show();
+            }).setNegativeButton(R.string.cancel,null).show();
+    }
+
+    private void mail(String address) {
+        if(output==null || saving) return;
+        Uri uri=PhotoProvider.shareUri(output,title());
+        Intent send=new Intent(Intent.ACTION_SEND).setType(mime())
+            .putExtra(Intent.EXTRA_EMAIL,new String[]{address})
+            .putExtra(Intent.EXTRA_SUBJECT,title()).putExtra(Intent.EXTRA_STREAM,uri)
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        send.setClipData(ClipData.newRawUri(title(),uri));
+        try {
+            startActivity(Intent.createChooser(send,getString(R.string.email)));
+            shared.add(output.getParentFile());
+        } catch(RuntimeException ex) { message(getString(R.string.share_failed)); }
     }
 
     private void share() {

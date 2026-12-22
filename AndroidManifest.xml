@@ -1,10 +1,11 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="de.privat.fotopdf" android:versionCode="13" android:versionName="1.2">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="de.privat.fotopdf" android:versionCode="14" android:versionName="1.2.1">
     <uses-sdk android:minSdkVersion="28" android:targetSdkVersion="35"/>
     <uses-permission android:name="android.permission.CAMERA"/>
     <uses-feature android:name="android.hardware.camera" android:required="false"/>
     <uses-feature android:name="android.hardware.camera.autofocus" android:required="false"/>
     <application android:label="SnapScan" android:allowBackup="false"
         android:icon="@drawable/scanner" android:theme="@style/Midnight">
+        <activity android:name=".NoticesScreen" android:exported="false"/>
         <activity android:name=".PdfPages" android:configChanges="orientation|screenSize" android:exported="false"/>
         <activity android:name=".PdfTools" android:configChanges="orientation|screenSize" android:exported="false"/>
         <activity android:name=".OcrScreen" android:exported="false"/>

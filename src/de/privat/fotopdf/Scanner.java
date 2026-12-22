@@ -219,6 +219,8 @@ public class Scanner extends LocalizedActivity {
                 changeLanguage(codes[index]);
             }).setNegativeButton(getString(R.string.cancel),null).show());
 
+        action(row(body),getString(R.string.licenses),Brand.SURFACE,v->legal(false));
+        action(row(body),getString(R.string.privacy),Brand.SURFACE,v->legal(true));
         label(body,getString(R.string.about),15,MUTED,true).setPadding(0,dp(28),0,dp(10));
         try {
             String version=getPackageManager().getPackageInfo(getPackageName(),0).versionName;
@@ -226,6 +228,12 @@ public class Scanner extends LocalizedActivity {
         } catch (android.content.pm.PackageManager.NameNotFoundException ignored) {
             label(body,"SnapScan",16,DARK,false);
         }
+    }
+
+    private void legal(boolean privacy) {
+        Intent intent=new Intent(this,NoticesScreen.class);
+        if(privacy) intent.putExtra("file","PRIVACY.md");
+        startActivity(intent);
     }
 
     private void sources(LinearLayout parent) {

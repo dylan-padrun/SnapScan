@@ -274,4 +274,10 @@
     <string name="start_page">Von Seite</string>
     <string name="end_page">Bis Seite</string>
     <string name="long_press">Tipp: Erste Seite gedrückt halten, dann die letzte antippen.</string>
+
+    <string name="email">Per E-Mail senden</string>
+    <string name="add_email">E-Mail-Empfänger speichern</string>
+    <string name="invalid_email">Gib eine gültige E-Mail-Adresse ein.</string>
+    <string name="licenses">Lizenzen und Hinweise</string>
+    <string name="privacy">Datenschutz</string>
 </resources>

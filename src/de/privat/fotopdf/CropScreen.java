@@ -168,6 +168,7 @@ public final class CropScreen extends LocalizedActivity {
         private final Path outline=new Path();
         private float[] q;
         private int handle=-1;
+        private float lastX,lastY;
         Corners() { super(CropScreen.this); }
         void set(float[] points) { q=points.clone(); invalidate(); }
         float x(int i) { return bounds.left+q[i]*bounds.width(); }
@@ -202,6 +203,43 @@ public final class CropScreen extends LocalizedActivity {
                 paint.setColor(0xffb6d6ff);
                 canvas.drawCircle(x(i),y(i),dp(8),paint);
             }
+            magnifier(canvas);
+        }
+
+        private void magnifier(Canvas canvas) {
+            if (handle<0 || photo==null) return;
+            float size=Math.min(dp(124),Math.min(getWidth(),getHeight())-dp(16));
+            if (size<dp(60)) return;
+            float left=x(handle)<getWidth()/2f ? getWidth()-size-dp(8) : dp(8);
+            float top=y(handle)<getHeight()/2f ? getHeight()-size-dp(8) : dp(8);
+            RectF lens=new RectF(left,top,left+size,top+size);
+            Path clip=new Path();
+            clip.addRoundRect(lens,dp(12),dp(12),Path.Direction.CW);
+            canvas.save();
+            canvas.clipPath(clip);
+            canvas.drawColor(Brand.INK);
+            canvas.translate(lens.centerX(),lens.centerY());
+            canvas.scale(3.5f,3.5f);
+            canvas.translate(-x(handle),-y(handle));
+            paint.setStyle(Paint.Style.FILL);
+            paint.setColor(Color.WHITE);
+            canvas.drawBitmap(photo,null,bounds,paint);
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeWidth(dp(1)/3.5f);
+            paint.setColor(Brand.SELECTED);
+            canvas.drawPath(outline,paint);
+            canvas.restore();
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeWidth(dp(3));
+            paint.setColor(Brand.INK);
+            canvas.drawRoundRect(lens,dp(12),dp(12),paint);
+            for (int pass=0;pass<2;pass++) {
+                paint.setStrokeWidth(dp(pass==0?3:1));
+                paint.setColor(pass==0?Color.BLACK:Color.WHITE);
+                canvas.drawLine(lens.centerX()-dp(12),lens.centerY(),lens.centerX()+dp(12),lens.centerY(),paint);
+                canvas.drawLine(lens.centerX(),lens.centerY()-dp(12),lens.centerX(),lens.centerY()+dp(12),paint);
+            }
+            paint.setStyle(Paint.Style.FILL);
         }
 
         @Override public boolean onTouchEvent(MotionEvent e) {
@@ -213,14 +251,18 @@ public final class CropScreen extends LocalizedActivity {
                     double d=Math.hypot(x(i)-e.getX(),y(i)-e.getY());
                     if (d<nearest) { nearest=d; handle=i; }
                 }
+                lastX=e.getX();
+                lastY=e.getY();
+                invalidate();
                 return handle>=0;
             }
             if (handle>=0 && e.getActionMasked()==MotionEvent.ACTION_MOVE) {
                 float[] next=q.clone();
-                next[handle]=Math.min(1,Math.max(0,(e.getX()-bounds.left)/bounds.width()));
-                next[handle+1]=Math.min(1,Math.max(0,(e.getY()-bounds.top)/bounds.height()));
+                next[handle]=Math.min(1,Math.max(0,q[handle]+(e.getX()-lastX)/bounds.width()));
+                next[handle+1]=Math.min(1,Math.max(0,q[handle+1]+(e.getY()-lastY)/bounds.height()));
+                lastX=e.getX(); lastY=e.getY();
                 if (DocumentEdges.valid(next)) { q=next; invalidate(); }
-            } else handle=-1;
+            } else { handle=-1; invalidate(); }
             return true;
         }
     }

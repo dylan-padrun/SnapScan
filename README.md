@@ -1,6 +1,6 @@
 # SnapScan
 
-![Version 1.2 Midnight](https://img.shields.io/badge/version-1.2%20Midnight-142F56)
+![Version 1.2.1 Midnight](https://img.shields.io/badge/version-1.2.1%20Midnight-142F56)
 ![Android 9 or later](https://img.shields.io/badge/Android-9%2B-276749)
 ![Java](https://img.shields.io/badge/language-Java-566782)
 ![English and German interface](https://img.shields.io/badge/interface-English%20%7C%20Deutsch-566782)
@@ -30,7 +30,7 @@ To create multiple files, switch to **Split PDF**. Mark the last page of each se
 
 SnapScan requires **Android 9 (API 28) or later**.
 
-1. Open [GitHub Releases](https://github.com/dylan-padrun/SnapScan/releases) and look for `SnapScan-v1.2.apk` under **Assets**. If no APK is listed, [build it from source](#build-and-test).
+1. Open [GitHub Releases](https://github.com/dylan-padrun/SnapScan/releases) and look for `SnapScan-v1.2.1.apk` under **Assets**. If no APK is listed, [build it from source](#build-and-test).
 2. Open the APK on your Android device and follow the installation prompts.
 
 Android requires the same signing key for updates. If you need to uninstall an older test build, export important drafts first. Uninstalling removes the app’s private data.
@@ -45,7 +45,8 @@ The default follows your device’s primary language and uses English for unsupp
 
 | Version | Milestone |
 | --- | --- |
-| **1.2 · Midnight** | Numbered PDF previews, range selection and batch splitting |
+| **1.2.1 · Midnight** | Crop magnifier, saved email recipients and offline third-party notices |
+| 1.2 · Midnight | Numbered PDF previews, range selection and batch splitting |
 | 1.1 · Midnight | English and German interface, automatic language selection and a saved language preference |
 | 1.0 · Midnight | Redesigned navigation, multiple saved drafts and redo support |
 | 0.9 Beta | PDF merging and page extraction |
@@ -69,8 +70,25 @@ To build the APK, install Android SDK Platform 35 and Build Tools 35.0.0. Set `A
 ./build.sh
 ```
 
-The script writes `SnapScan-v1.2.apk` to the project root. For local testing, it creates a signing key at `~/.android/fotopdf-test.jks` if needed. Keep the key outside the repository and retain it for updates.
+The script writes `SnapScan-v1.2.1.apk` to the project root. For local testing, it creates a signing key at `~/.android/fotopdf-test.jks` if needed. Keep the key outside the repository and retain it for updates.
 
 ## Third-party software
 
 SnapScan uses Tesseract via tess-two for OCR and PdfBox-Android for PDF operations. See [third-party license notices](licenses/) for the libraries and language models.
+
+
+## Cropping and email
+
+Drag a crop corner to see a magnified view with a crosshair. The magnifier stays away from the active corner and disappears when you release it.
+
+In Export, choose **Email attachment**, enter a recipient or select a saved address, then choose your mail app. Review the attachment and recipient before sending. Recipient handling depends on the selected app. Addresses are stored locally and can be removed from the same dialog.
+
+## Project licensing
+
+No license is currently granted for SnapScan's own copyrightable code. Public availability does not grant a general permission to reuse or redistribute it. Rights granted by applicable law and GitHub's terms remain unaffected. Third-party components retain their respective licenses.
+
+See [third-party notices](THIRD_PARTY_NOTICES.md) and [privacy information](PRIVACY.md). Both are included in the app.
+
+## AI-assisted development
+
+SnapScan was developed with substantial assistance from OpenAI Codex for code generation, implementation and testing. The project owner defined the requirements, design preferences and development direction.
